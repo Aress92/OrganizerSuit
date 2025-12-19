@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ChevronLeft, ChevronRight, Plus, GripVertical, FileText, LinkIcon } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { ChevronLeft, ChevronRight, Plus, GripVertical, FileText, LinkIcon, Loader2, Trash2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -26,16 +26,67 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { mockDayPlanItems, DayPlanItem, formatDateFull } from '@/lib/mock-data';
+import { useDailyPlan, useSaveDailyPlan } from '@/lib/queries/daily-plan';
+import { useTasks } from '@/lib/queries/tasks';
+import { DailyPlanItemDto } from '@/lib/tauri-api';
 import { toast } from '@/hooks/use-toast';
+
+const formatDateFull = (dateStr: string) => {
+  const date = new Date(dateStr);
+  return date.toLocaleDateString('pl-PL', {
+    weekday: 'long',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  });
+};
+
+const formatDateISO = (date: Date) => {
+  return date.toISOString().split('T')[0];
+};
+
+interface LocalPlanItem {
+  id?: string;
+  taskId?: string;
+  title: string;
+  orderNo: number;
+  done: boolean;
+  notes?: string;
+}
 
 const DayPlan: React.FC = () => {
   const [currentDate, setCurrentDate] = useState(new Date());
-  const [items, setItems] = useState<DayPlanItem[]>(mockDayPlanItems);
+  const [items, setItems] = useState<LocalPlanItem[]>([]);
   const [filter, setFilter] = useState<'all' | 'done' | 'pending'>('all');
   const [summary, setSummary] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [newItemTitle, setNewItemTitle] = useState('');
+  const [newItemTaskId, setNewItemTaskId] = useState<string>('');
+  const [hasChanges, setHasChanges] = useState(false);
+
+  const dateString = formatDateISO(currentDate);
+  const { data: dailyPlan, isLoading } = useDailyPlan(dateString);
+  const { data: tasks = [] } = useTasks({ status: 'todo' });
+  const saveDailyPlan = useSaveDailyPlan();
+
+  // Load plan data when date changes
+  useEffect(() => {
+    if (dailyPlan) {
+      setItems(dailyPlan.items.map(item => ({
+        id: item.id,
+        taskId: item.taskId || undefined,
+        title: item.title,
+        orderNo: item.orderNo,
+        done: item.done,
+        notes: item.notes || undefined,
+      })));
+      setSummary(dailyPlan.summary || '');
+    } else {
+      setItems([]);
+      setSummary('');
+    }
+    setHasChanges(false);
+  }, [dailyPlan, dateString]);
 
   const goToPreviousDay = () => {
     setCurrentDate(prev => {
@@ -53,32 +104,28 @@ const DayPlan: React.FC = () => {
     });
   };
 
-  const toggleItem = (id: string) => {
-    setItems(prev =>
-      prev.map(item =>
-        item.id === id ? { ...item, completed: !item.completed } : item
-      )
-    );
-    toast({
-      title: 'Zaktualizowano status',
-      duration: 2000,
-    });
+  const toggleItem = (index: number) => {
+    setItems(prev => prev.map((item, i) =>
+      i === index ? { ...item, done: !item.done } : item
+    ));
+    setHasChanges(true);
   };
 
   const addItem = () => {
     if (!newItemTitle.trim()) return;
 
-    const newItem: DayPlanItem = {
-      id: Date.now().toString(),
+    const newItem: LocalPlanItem = {
+      taskId: newItemTaskId || undefined,
       title: newItemTitle,
-      completed: false,
-      hasNote: false,
-      order: items.length + 1,
+      orderNo: items.length,
+      done: false,
     };
 
     setItems(prev => [...prev, newItem]);
     setNewItemTitle('');
+    setNewItemTaskId('');
     setDialogOpen(false);
+    setHasChanges(true);
     toast({
       title: 'Dodano pozycję',
       description: newItemTitle,
@@ -86,13 +133,71 @@ const DayPlan: React.FC = () => {
     });
   };
 
-  const filteredItems = items.filter(item => {
-    if (filter === 'done') return item.completed;
-    if (filter === 'pending') return !item.completed;
+  const removeItem = (index: number) => {
+    setItems(prev => prev.filter((_, i) => i !== index));
+    setHasChanges(true);
+  };
+
+  const savePlan = async () => {
+    try {
+      const itemsDto: DailyPlanItemDto[] = items.map((item, index) => ({
+        id: item.id,
+        taskId: item.taskId,
+        title: item.title,
+        orderNo: index,
+        done: item.done,
+        notes: item.notes,
+      }));
+
+      await saveDailyPlan.mutateAsync({
+        date: dateString,
+        summary: summary || null,
+        items: itemsDto,
+      });
+
+      setHasChanges(false);
+      toast({
+        title: 'Zapisano plan dnia',
+        duration: 2000,
+      });
+    } catch (error) {
+      toast({
+        title: 'Błąd',
+        description: 'Nie udało się zapisać planu',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const filteredItems = items.filter((item, index) => {
+    if (filter === 'done') return item.done;
+    if (filter === 'pending') return !item.done;
     return true;
   });
 
-  const completedCount = items.filter(i => i.completed).length;
+  const completedCount = items.filter(i => i.done).length;
+  const isSaving = saveDailyPlan.isPending;
+
+  // Get task title by id
+  const getTaskTitle = (taskId?: string) => {
+    if (!taskId) return null;
+    const task = tasks.find(t => t.id === taskId);
+    return task?.title || null;
+  };
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Plan dnia"
+          description="Zaplanuj swój dzień i śledź postępy"
+        />
+        <div className="flex items-center justify-center py-12">
+          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -100,54 +205,65 @@ const DayPlan: React.FC = () => {
         title="Plan dnia"
         description="Zaplanuj swój dzień i śledź postępy"
       >
-        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <DialogTrigger asChild>
-                <Button className="gap-2">
-                  <Plus className="h-4 w-4" />
-                  Dodaj pozycję
+        <div className="flex gap-2">
+          {hasChanges && (
+            <Button onClick={savePlan} disabled={isSaving} variant="default">
+              {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Zapisz zmiany
+            </Button>
+          )}
+          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <DialogTrigger asChild>
+                  <Button className="gap-2" variant={hasChanges ? "outline" : "default"}>
+                    <Plus className="h-4 w-4" />
+                    Dodaj pozycję
+                  </Button>
+                </DialogTrigger>
+              </TooltipTrigger>
+              <TooltipContent>Ctrl+P</TooltipContent>
+            </Tooltip>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Nowa pozycja planu dnia</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4 py-4">
+                <div className="space-y-2">
+                  <Label htmlFor="title">Tytuł</Label>
+                  <Input
+                    id="title"
+                    value={newItemTitle}
+                    onChange={(e) => setNewItemTitle(e.target.value)}
+                    placeholder="Co chcesz zrobić?"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="task">Powiązane zadanie (opcjonalnie)</Label>
+                  <Select value={newItemTaskId} onValueChange={setNewItemTaskId}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Wybierz zadanie" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="">Brak</SelectItem>
+                      {tasks.map(task => (
+                        <SelectItem key={task.id} value={task.id}>
+                          {task.title}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setDialogOpen(false)}>
+                  Anuluj
                 </Button>
-              </DialogTrigger>
-            </TooltipTrigger>
-            <TooltipContent>Ctrl+P</TooltipContent>
-          </Tooltip>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Nowa pozycja planu dnia</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-4 py-4">
-              <div className="space-y-2">
-                <Label htmlFor="title">Tytuł</Label>
-                <Input
-                  id="title"
-                  value={newItemTitle}
-                  onChange={(e) => setNewItemTitle(e.target.value)}
-                  placeholder="Co chcesz zrobić?"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="task">Powiązane zadanie (opcjonalnie)</Label>
-                <Select>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Wybierz zadanie" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="t1">Przygotować prezentację</SelectItem>
-                    <SelectItem value="t2">Napisać dokumentację</SelectItem>
-                    <SelectItem value="t3">Zaplanować sprint</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setDialogOpen(false)}>
-                Anuluj
-              </Button>
-              <Button onClick={addItem}>Dodaj</Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+                <Button onClick={addItem}>Dodaj</Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </div>
       </PageHeader>
 
       {/* Date Navigation */}
@@ -159,7 +275,7 @@ const DayPlan: React.FC = () => {
             </Button>
             <div className="text-center">
               <p className="text-lg font-medium capitalize">
-                {formatDateFull(currentDate.toISOString())}
+                {formatDateFull(dateString)}
               </p>
               <p className="text-sm text-muted-foreground">
                 {completedCount} z {items.length} ukończonych
@@ -184,41 +300,59 @@ const DayPlan: React.FC = () => {
       {/* Plan Items */}
       <Card>
         <CardContent className="p-4">
-          {filteredItems.length === 0 ? (
+          {items.length === 0 ? (
             <EmptyState
               title="Brak pozycji"
               description="Dodaj pierwszą pozycję do planu dnia"
               actionLabel="Dodaj pozycję"
               onAction={() => setDialogOpen(true)}
             />
+          ) : filteredItems.length === 0 ? (
+            <p className="text-center text-muted-foreground py-8">
+              Brak pozycji spełniających filtr
+            </p>
           ) : (
             <div className="space-y-2">
-              {filteredItems.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex items-center gap-3 p-3 rounded-lg border border-border hover:bg-muted/30 transition-colors group"
-                >
-                  <GripVertical className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 cursor-grab" />
-                  <Checkbox
-                    checked={item.completed}
-                    onCheckedChange={() => toggleItem(item.id)}
-                  />
-                  <span
-                    className={`flex-1 ${item.completed ? 'line-through text-muted-foreground' : ''}`}
+              {items.map((item, index) => {
+                // Check if item passes filter
+                if (filter === 'done' && !item.done) return null;
+                if (filter === 'pending' && item.done) return null;
+
+                return (
+                  <div
+                    key={item.id || index}
+                    className="flex items-center gap-3 p-3 rounded-lg border border-border hover:bg-muted/30 transition-colors group"
                   >
-                    {item.title}
-                  </span>
-                  {item.taskId && (
-                    <Badge variant="outline" className="gap-1">
-                      <LinkIcon className="h-3 w-3" />
-                      Zadanie
-                    </Badge>
-                  )}
-                  {item.hasNote && (
-                    <FileText className="h-4 w-4 text-muted-foreground" />
-                  )}
-                </div>
-              ))}
+                    <GripVertical className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 cursor-grab" />
+                    <Checkbox
+                      checked={item.done}
+                      onCheckedChange={() => toggleItem(index)}
+                    />
+                    <span
+                      className={`flex-1 ${item.done ? 'line-through text-muted-foreground' : ''}`}
+                    >
+                      {item.title}
+                    </span>
+                    {item.taskId && (
+                      <Badge variant="outline" className="gap-1">
+                        <LinkIcon className="h-3 w-3" />
+                        Zadanie
+                      </Badge>
+                    )}
+                    {item.notes && (
+                      <FileText className="h-4 w-4 text-muted-foreground" />
+                    )}
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 opacity-0 group-hover:opacity-100 text-destructive"
+                      onClick={() => removeItem(index)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                );
+              })}
             </div>
           )}
         </CardContent>
@@ -233,12 +367,24 @@ const DayPlan: React.FC = () => {
           <Textarea
             placeholder="Jak minął Twój dzień? Co udało się osiągnąć?"
             value={summary}
-            onChange={(e) => setSummary(e.target.value)}
+            onChange={(e) => {
+              setSummary(e.target.value);
+              setHasChanges(true);
+            }}
             rows={4}
           />
-          <Button className="mt-3" variant="outline" size="sm">
-            Zapisz podsumowanie
-          </Button>
+          {hasChanges && (
+            <Button
+              className="mt-3"
+              variant="outline"
+              size="sm"
+              onClick={savePlan}
+              disabled={isSaving}
+            >
+              {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Zapisz podsumowanie
+            </Button>
+          )}
         </CardContent>
       </Card>
     </div>

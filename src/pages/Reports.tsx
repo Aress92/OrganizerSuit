@@ -1,11 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
+import { Loader2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/shared/PageHeader';
-import { mockTransactions, mockCategories, formatCurrency } from '@/lib/mock-data';
+import { useTransactions } from '@/lib/queries/transactions';
+import { useCategories } from '@/lib/queries/categories';
 import {
   PieChart,
   Pie,
@@ -38,43 +40,150 @@ const COLORS = [
   'hsl(330, 65%, 50%)',
 ];
 
+const formatCurrency = (amount: number) => {
+  return new Intl.NumberFormat('pl-PL', {
+    style: 'currency',
+    currency: 'PLN',
+  }).format(amount);
+};
+
 const Reports: React.FC = () => {
+  const now = new Date();
+  const [selectedMonth, setSelectedMonth] = useState(now.getMonth() + 1);
+  const [selectedYear, setSelectedYear] = useState(now.getFullYear());
   const [dateRange, setDateRange] = useState({
-    start: '2024-12-01',
-    end: '2024-12-31',
+    start: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`,
+    end: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()}`,
+  });
+  const [rangeGenerated, setRangeGenerated] = useState(false);
+
+  const { data: transactions = [], isLoading: transactionsLoading } = useTransactions({
+    month: selectedMonth,
+    year: selectedYear,
   });
 
-  // Calculate expense by category
-  const expenseByCategory = mockTransactions
-    .filter(t => t.type === 'expense')
-    .reduce((acc, t) => {
-      const category = mockCategories.find(c => c.id === t.categoryId);
-      const name = category?.name || 'Inne';
-      acc[name] = (acc[name] || 0) + t.amount;
-      return acc;
-    }, {} as Record<string, number>);
+  const { data: rangeTransactions = [], isLoading: rangeLoading } = useTransactions({
+    dateFrom: rangeGenerated ? dateRange.start : undefined,
+    dateTo: rangeGenerated ? dateRange.end : undefined,
+  });
 
-  const pieData = Object.entries(expenseByCategory).map(([name, value]) => ({
-    name,
-    value,
-  }));
+  const { data: categories = [], isLoading: categoriesLoading } = useCategories();
 
-  // Balance trend data
-  const trendData = [
-    { name: 'Tydzień 1', przychody: 3500, wydatki: 1200, bilans: 2300 },
-    { name: 'Tydzień 2', przychody: 1500, wydatki: 980, bilans: 520 },
-    { name: 'Tydzień 3', przychody: 5000, wydatki: 1450, bilans: 3550 },
-    { name: 'Tydzień 4', przychody: 500, wydatki: 870, bilans: -370 },
-  ];
+  const formatMonth = () => {
+    const date = new Date(selectedYear, selectedMonth - 1);
+    return date.toLocaleDateString('pl-PL', { month: 'long', year: 'numeric' });
+  };
 
-  // Summary table data
-  const totalIncome = mockTransactions
-    .filter(t => t.type === 'income')
-    .reduce((sum, t) => sum + t.amount, 0);
+  // Calculate expense by category for monthly view
+  const expenseByCategory = useMemo(() => {
+    return transactions
+      .filter(t => t.type === 'expense')
+      .reduce((acc, t) => {
+        const category = categories.find(c => c.id === t.categoryId);
+        const name = category?.name || 'Inne';
+        acc[name] = (acc[name] || 0) + t.amount;
+        return acc;
+      }, {} as Record<string, number>);
+  }, [transactions, categories]);
 
-  const totalExpense = mockTransactions
-    .filter(t => t.type === 'expense')
-    .reduce((sum, t) => sum + t.amount, 0);
+  const pieData = useMemo(() => {
+    return Object.entries(expenseByCategory)
+      .map(([name, value]) => ({ name, value }))
+      .sort((a, b) => b.value - a.value);
+  }, [expenseByCategory]);
+
+  // Generate weekly trend data from transactions
+  const trendData = useMemo(() => {
+    const weeks: Record<number, { income: number; expense: number }> = {};
+
+    transactions.forEach(t => {
+      const date = new Date(t.date);
+      const weekNum = Math.ceil(date.getDate() / 7);
+      if (!weeks[weekNum]) {
+        weeks[weekNum] = { income: 0, expense: 0 };
+      }
+      if (t.type === 'income') {
+        weeks[weekNum].income += t.amount;
+      } else {
+        weeks[weekNum].expense += t.amount;
+      }
+    });
+
+    return Object.entries(weeks)
+      .sort(([a], [b]) => Number(a) - Number(b))
+      .map(([week, data]) => ({
+        name: `Tydzień ${week}`,
+        przychody: data.income,
+        wydatki: data.expense,
+        bilans: data.income - data.expense,
+      }));
+  }, [transactions]);
+
+  // Summary calculations
+  const totalIncome = useMemo(() => {
+    return transactions
+      .filter(t => t.type === 'income')
+      .reduce((sum, t) => sum + t.amount, 0);
+  }, [transactions]);
+
+  const totalExpense = useMemo(() => {
+    return transactions
+      .filter(t => t.type === 'expense')
+      .reduce((sum, t) => sum + t.amount, 0);
+  }, [transactions]);
+
+  // Range report calculations
+  const rangeExpenseByCategory = useMemo(() => {
+    if (!rangeGenerated) return {};
+    return rangeTransactions
+      .filter(t => t.type === 'expense')
+      .reduce((acc, t) => {
+        const category = categories.find(c => c.id === t.categoryId);
+        const name = category?.name || 'Inne';
+        acc[name] = (acc[name] || 0) + t.amount;
+        return acc;
+      }, {} as Record<string, number>);
+  }, [rangeTransactions, categories, rangeGenerated]);
+
+  const rangePieData = useMemo(() => {
+    return Object.entries(rangeExpenseByCategory)
+      .map(([name, value]) => ({ name, value }))
+      .sort((a, b) => b.value - a.value);
+  }, [rangeExpenseByCategory]);
+
+  const rangeTotalIncome = useMemo(() => {
+    if (!rangeGenerated) return 0;
+    return rangeTransactions
+      .filter(t => t.type === 'income')
+      .reduce((sum, t) => sum + t.amount, 0);
+  }, [rangeTransactions, rangeGenerated]);
+
+  const rangeTotalExpense = useMemo(() => {
+    if (!rangeGenerated) return 0;
+    return rangeTransactions
+      .filter(t => t.type === 'expense')
+      .reduce((sum, t) => sum + t.amount, 0);
+  }, [rangeTransactions, rangeGenerated]);
+
+  const handleGenerateReport = () => {
+    setRangeGenerated(true);
+  };
+
+  const isLoading = transactionsLoading || categoriesLoading;
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Raporty"
+          description="Analizuj swoje finanse"
+        />
+        <div className="flex items-center justify-center py-12">
+          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -90,147 +199,188 @@ const Reports: React.FC = () => {
         </TabsList>
 
         <TabsContent value="monthly" className="mt-4 space-y-6">
+          {/* Month selector */}
           <Card>
-            <CardHeader>
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Grudzień 2024
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {/* Pie Chart */}
-                <div>
-                  <h3 className="text-sm font-medium mb-4">Wydatki wg kategorii</h3>
-                  <div className="h-64">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie
-                          data={pieData}
-                          cx="50%"
-                          cy="50%"
-                          innerRadius={60}
-                          outerRadius={80}
-                          paddingAngle={2}
-                          dataKey="value"
-                          label={({ name, percent }) => `${name} (${(percent * 100).toFixed(0)}%)`}
-                          labelLine={false}
-                        >
-                          {pieData.map((_, index) => (
-                            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                          ))}
-                        </Pie>
-                        <Tooltip
-                          formatter={(value: number) => formatCurrency(value)}
-                          contentStyle={{
-                            backgroundColor: 'hsl(var(--card))',
-                            border: '1px solid hsl(var(--border))',
-                            borderRadius: 'var(--radius)',
-                          }}
-                        />
-                      </PieChart>
-                    </ResponsiveContainer>
-                  </div>
-                </div>
-
-                {/* Trend Chart */}
-                <div>
-                  <h3 className="text-sm font-medium mb-4">Trend bilansu</h3>
-                  <div className="h-64">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart data={trendData}>
-                        <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                        <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-                        <YAxis tick={{ fontSize: 11 }} />
-                        <Tooltip
-                          formatter={(value: number) => formatCurrency(value)}
-                          contentStyle={{
-                            backgroundColor: 'hsl(var(--card))',
-                            border: '1px solid hsl(var(--border))',
-                            borderRadius: 'var(--radius)',
-                          }}
-                        />
-                        <Legend />
-                        <Area
-                          type="monotone"
-                          dataKey="przychody"
-                          stackId="1"
-                          stroke="hsl(var(--income))"
-                          fill="hsl(var(--income) / 0.3)"
-                        />
-                        <Area
-                          type="monotone"
-                          dataKey="wydatki"
-                          stackId="2"
-                          stroke="hsl(var(--expense))"
-                          fill="hsl(var(--expense) / 0.3)"
-                        />
-                      </AreaChart>
-                    </ResponsiveContainer>
-                  </div>
+            <CardContent className="py-4">
+              <div className="flex items-end gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="month">Miesiąc</Label>
+                  <Input
+                    id="month"
+                    type="month"
+                    value={`${selectedYear}-${String(selectedMonth).padStart(2, '0')}`}
+                    onChange={(e) => {
+                      const [year, month] = e.target.value.split('-');
+                      setSelectedYear(parseInt(year));
+                      setSelectedMonth(parseInt(month));
+                    }}
+                  />
                 </div>
               </div>
             </CardContent>
           </Card>
 
-          {/* Summary Table */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Podsumowanie
+              <CardTitle className="text-sm font-medium text-muted-foreground capitalize">
+                {formatMonth()}
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Kategoria</TableHead>
-                    <TableHead className="text-right">Kwota</TableHead>
-                    <TableHead className="text-right">Udział %</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {pieData.map((item, index) => (
-                    <TableRow key={item.name}>
-                      <TableCell className="flex items-center gap-2">
-                        <div
-                          className="w-3 h-3 rounded-full"
-                          style={{ backgroundColor: COLORS[index % COLORS.length] }}
-                        />
-                        {item.name}
-                      </TableCell>
-                      <TableCell className="text-right font-mono">
-                        {formatCurrency(item.value)}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {((item.value / totalExpense) * 100).toFixed(1)}%
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                  <TableRow className="font-medium border-t-2">
-                    <TableCell>Razem wydatki</TableCell>
-                    <TableCell className="text-right font-mono text-expense">
-                      {formatCurrency(totalExpense)}
-                    </TableCell>
-                    <TableCell className="text-right">100%</TableCell>
-                  </TableRow>
-                  <TableRow className="font-medium">
-                    <TableCell>Razem przychody</TableCell>
-                    <TableCell className="text-right font-mono text-income">
-                      {formatCurrency(totalIncome)}
-                    </TableCell>
-                    <TableCell className="text-right">—</TableCell>
-                  </TableRow>
-                  <TableRow className="font-bold">
-                    <TableCell>Bilans</TableCell>
-                    <TableCell className={`text-right font-mono ${totalIncome - totalExpense >= 0 ? 'text-income' : 'text-expense'}`}>
-                      {formatCurrency(totalIncome - totalExpense)}
-                    </TableCell>
-                    <TableCell className="text-right">—</TableCell>
-                  </TableRow>
-                </TableBody>
-              </Table>
+              {transactions.length === 0 ? (
+                <div className="text-center text-muted-foreground py-12">
+                  Brak transakcji w wybranym miesiącu
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {/* Pie Chart */}
+                  <div>
+                    <h3 className="text-sm font-medium mb-4">Wydatki wg kategorii</h3>
+                    {pieData.length === 0 ? (
+                      <div className="h-64 flex items-center justify-center text-muted-foreground">
+                        Brak wydatków w tym miesiącu
+                      </div>
+                    ) : (
+                      <div className="h-64">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <PieChart>
+                            <Pie
+                              data={pieData}
+                              cx="50%"
+                              cy="50%"
+                              innerRadius={60}
+                              outerRadius={80}
+                              paddingAngle={2}
+                              dataKey="value"
+                              label={({ name, percent }) => `${name} (${(percent * 100).toFixed(0)}%)`}
+                              labelLine={false}
+                            >
+                              {pieData.map((_, index) => (
+                                <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                              ))}
+                            </Pie>
+                            <Tooltip
+                              formatter={(value: number) => formatCurrency(value)}
+                              contentStyle={{
+                                backgroundColor: 'hsl(var(--card))',
+                                border: '1px solid hsl(var(--border))',
+                                borderRadius: 'var(--radius)',
+                              }}
+                            />
+                          </PieChart>
+                        </ResponsiveContainer>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Trend Chart */}
+                  <div>
+                    <h3 className="text-sm font-medium mb-4">Trend bilansu</h3>
+                    {trendData.length === 0 ? (
+                      <div className="h-64 flex items-center justify-center text-muted-foreground">
+                        Brak danych do wyświetlenia
+                      </div>
+                    ) : (
+                      <div className="h-64">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <AreaChart data={trendData}>
+                            <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+                            <XAxis dataKey="name" tick={{ fontSize: 11 }} />
+                            <YAxis tick={{ fontSize: 11 }} />
+                            <Tooltip
+                              formatter={(value: number) => formatCurrency(value)}
+                              contentStyle={{
+                                backgroundColor: 'hsl(var(--card))',
+                                border: '1px solid hsl(var(--border))',
+                                borderRadius: 'var(--radius)',
+                              }}
+                            />
+                            <Legend />
+                            <Area
+                              type="monotone"
+                              dataKey="przychody"
+                              stackId="1"
+                              stroke="hsl(var(--income))"
+                              fill="hsl(var(--income) / 0.3)"
+                            />
+                            <Area
+                              type="monotone"
+                              dataKey="wydatki"
+                              stackId="2"
+                              stroke="hsl(var(--expense))"
+                              fill="hsl(var(--expense) / 0.3)"
+                            />
+                          </AreaChart>
+                        </ResponsiveContainer>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
+
+          {/* Summary Table */}
+          {transactions.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-sm font-medium text-muted-foreground">
+                  Podsumowanie
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Kategoria</TableHead>
+                      <TableHead className="text-right">Kwota</TableHead>
+                      <TableHead className="text-right">Udział %</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {pieData.map((item, index) => (
+                      <TableRow key={item.name}>
+                        <TableCell className="flex items-center gap-2">
+                          <div
+                            className="w-3 h-3 rounded-full"
+                            style={{ backgroundColor: COLORS[index % COLORS.length] }}
+                          />
+                          {item.name}
+                        </TableCell>
+                        <TableCell className="text-right font-mono">
+                          {formatCurrency(item.value)}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {totalExpense > 0 ? ((item.value / totalExpense) * 100).toFixed(1) : '0.0'}%
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                    <TableRow className="font-medium border-t-2">
+                      <TableCell>Razem wydatki</TableCell>
+                      <TableCell className="text-right font-mono text-expense">
+                        {formatCurrency(totalExpense)}
+                      </TableCell>
+                      <TableCell className="text-right">100%</TableCell>
+                    </TableRow>
+                    <TableRow className="font-medium">
+                      <TableCell>Razem przychody</TableCell>
+                      <TableCell className="text-right font-mono text-income">
+                        {formatCurrency(totalIncome)}
+                      </TableCell>
+                      <TableCell className="text-right">—</TableCell>
+                    </TableRow>
+                    <TableRow className="font-bold">
+                      <TableCell>Bilans</TableCell>
+                      <TableCell className={`text-right font-mono ${totalIncome - totalExpense >= 0 ? 'text-income' : 'text-expense'}`}>
+                        {formatCurrency(totalIncome - totalExpense)}
+                      </TableCell>
+                      <TableCell className="text-right">—</TableCell>
+                    </TableRow>
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          )}
         </TabsContent>
 
         <TabsContent value="range" className="mt-4 space-y-6">
@@ -243,7 +393,10 @@ const Reports: React.FC = () => {
                     id="start-date"
                     type="date"
                     value={dateRange.start}
-                    onChange={(e) => setDateRange(prev => ({ ...prev, start: e.target.value }))}
+                    onChange={(e) => {
+                      setDateRange(prev => ({ ...prev, start: e.target.value }));
+                      setRangeGenerated(false);
+                    }}
                   />
                 </div>
                 <div className="space-y-2">
@@ -252,19 +405,150 @@ const Reports: React.FC = () => {
                     id="end-date"
                     type="date"
                     value={dateRange.end}
-                    onChange={(e) => setDateRange(prev => ({ ...prev, end: e.target.value }))}
+                    onChange={(e) => {
+                      setDateRange(prev => ({ ...prev, end: e.target.value }));
+                      setRangeGenerated(false);
+                    }}
                   />
                 </div>
-                <Button>Generuj raport</Button>
+                <Button onClick={handleGenerateReport} disabled={rangeLoading}>
+                  {rangeLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Generuj raport
+                </Button>
               </div>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardContent className="py-12 text-center text-muted-foreground">
-              Wybierz zakres dat i kliknij "Generuj raport", aby zobaczyć analizę.
-            </CardContent>
-          </Card>
+          {!rangeGenerated ? (
+            <Card>
+              <CardContent className="py-12 text-center text-muted-foreground">
+                Wybierz zakres dat i kliknij "Generuj raport", aby zobaczyć analizę.
+              </CardContent>
+            </Card>
+          ) : rangeTransactions.length === 0 ? (
+            <Card>
+              <CardContent className="py-12 text-center text-muted-foreground">
+                Brak transakcji w wybranym zakresie dat.
+              </CardContent>
+            </Card>
+          ) : (
+            <>
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-sm font-medium text-muted-foreground">
+                    {dateRange.start} — {dateRange.end}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    {/* Pie Chart */}
+                    <div>
+                      <h3 className="text-sm font-medium mb-4">Wydatki wg kategorii</h3>
+                      {rangePieData.length === 0 ? (
+                        <div className="h-64 flex items-center justify-center text-muted-foreground">
+                          Brak wydatków w wybranym okresie
+                        </div>
+                      ) : (
+                        <div className="h-64">
+                          <ResponsiveContainer width="100%" height="100%">
+                            <PieChart>
+                              <Pie
+                                data={rangePieData}
+                                cx="50%"
+                                cy="50%"
+                                innerRadius={60}
+                                outerRadius={80}
+                                paddingAngle={2}
+                                dataKey="value"
+                                label={({ name, percent }) => `${name} (${(percent * 100).toFixed(0)}%)`}
+                                labelLine={false}
+                              >
+                                {rangePieData.map((_, index) => (
+                                  <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                ))}
+                              </Pie>
+                              <Tooltip
+                                formatter={(value: number) => formatCurrency(value)}
+                                contentStyle={{
+                                  backgroundColor: 'hsl(var(--card))',
+                                  border: '1px solid hsl(var(--border))',
+                                  borderRadius: 'var(--radius)',
+                                }}
+                              />
+                            </PieChart>
+                          </ResponsiveContainer>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Summary stats */}
+                    <div className="flex flex-col justify-center gap-4">
+                      <div className="p-4 rounded-lg bg-muted/50">
+                        <p className="text-sm text-muted-foreground">Przychody</p>
+                        <p className="text-2xl font-bold text-income">{formatCurrency(rangeTotalIncome)}</p>
+                      </div>
+                      <div className="p-4 rounded-lg bg-muted/50">
+                        <p className="text-sm text-muted-foreground">Wydatki</p>
+                        <p className="text-2xl font-bold text-expense">{formatCurrency(rangeTotalExpense)}</p>
+                      </div>
+                      <div className="p-4 rounded-lg bg-muted/50">
+                        <p className="text-sm text-muted-foreground">Bilans</p>
+                        <p className={`text-2xl font-bold ${rangeTotalIncome - rangeTotalExpense >= 0 ? 'text-income' : 'text-expense'}`}>
+                          {formatCurrency(rangeTotalIncome - rangeTotalExpense)}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Summary Table */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-sm font-medium text-muted-foreground">
+                    Podsumowanie wydatków
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Kategoria</TableHead>
+                        <TableHead className="text-right">Kwota</TableHead>
+                        <TableHead className="text-right">Udział %</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {rangePieData.map((item, index) => (
+                        <TableRow key={item.name}>
+                          <TableCell className="flex items-center gap-2">
+                            <div
+                              className="w-3 h-3 rounded-full"
+                              style={{ backgroundColor: COLORS[index % COLORS.length] }}
+                            />
+                            {item.name}
+                          </TableCell>
+                          <TableCell className="text-right font-mono">
+                            {formatCurrency(item.value)}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            {rangeTotalExpense > 0 ? ((item.value / rangeTotalExpense) * 100).toFixed(1) : '0.0'}%
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                      <TableRow className="font-bold border-t-2">
+                        <TableCell>Razem</TableCell>
+                        <TableCell className="text-right font-mono text-expense">
+                          {formatCurrency(rangeTotalExpense)}
+                        </TableCell>
+                        <TableCell className="text-right">100%</TableCell>
+                      </TableRow>
+                    </TableBody>
+                  </Table>
+                </CardContent>
+              </Card>
+            </>
+          )}
         </TabsContent>
       </Tabs>
     </div>

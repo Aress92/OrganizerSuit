@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { StatCard } from '@/components/shared/StatCard';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
   CalendarDays,
   TrendingUp,
@@ -17,62 +18,50 @@ import {
   Clock,
   AlertTriangle,
 } from 'lucide-react';
-import {
-  mockDayPlanItems,
-  mockTasks,
-  mockTransactions,
-  mockCategories,
-  formatCurrency,
-} from '@/lib/mock-data';
-import {
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip as RechartsTooltip,
-  ResponsiveContainer,
-} from 'recharts';
-
-const trendData = [
-  { name: 'Tydzień 1', wydatki: 1200 },
-  { name: 'Tydzień 2', wydatki: 980 },
-  { name: 'Tydzień 3', wydatki: 1450 },
-  { name: 'Tydzień 4', wydatki: 870 },
-];
+import { formatCurrency } from '@/lib/mock-data';
+import { useDashboard } from '@/lib/queries/dashboard';
+import { useDailyPlan } from '@/lib/queries/daily-plan';
+import { useTasks } from '@/lib/queries/tasks';
 
 const Dashboard: React.FC = () => {
-  const todayPlan = mockDayPlanItems.slice(0, 6);
-  const upcomingTasks = mockTasks
-    .filter(t => t.dueDate && t.status !== 'done')
-    .sort((a, b) => new Date(a.dueDate!).getTime() - new Date(b.dueDate!).getTime())
-    .slice(0, 4);
+  // Get current date info
+  const today = useMemo(() => {
+    const now = new Date();
+    return {
+      dateString: now.toISOString().split('T')[0],
+      month: now.getMonth() + 1,
+      year: now.getFullYear(),
+    };
+  }, []);
 
-  const monthlyIncome = mockTransactions
-    .filter(t => t.type === 'income')
-    .reduce((sum, t) => sum + t.amount, 0);
+  // Fetch real data from API
+  const { data: dashboardData, isLoading: isDashboardLoading } = useDashboard(
+    today.month,
+    today.year
+  );
+  const { data: dailyPlan, isLoading: isDailyPlanLoading } = useDailyPlan(today.dateString);
+  const { data: tasks, isLoading: isTasksLoading } = useTasks();
 
-  const monthlyExpense = mockTransactions
-    .filter(t => t.type === 'expense')
-    .reduce((sum, t) => sum + t.amount, 0);
+  // Process daily plan items
+  const todayPlanItems = useMemo(() => {
+    if (!dailyPlan?.items) return [];
+    return dailyPlan.items.slice(0, 6);
+  }, [dailyPlan]);
 
-  const balance = monthlyIncome - monthlyExpense;
+  // Process upcoming tasks
+  const upcomingTasks = useMemo(() => {
+    if (!tasks) return [];
+    return tasks
+      .filter(t => t.dueDate && t.status !== 'done')
+      .sort((a, b) => new Date(a.dueDate!).getTime() - new Date(b.dueDate!).getTime())
+      .slice(0, 4);
+  }, [tasks]);
 
-  // Top expense categories
-  const expenseByCategory = mockTransactions
-    .filter(t => t.type === 'expense')
-    .reduce((acc, t) => {
-      acc[t.categoryId] = (acc[t.categoryId] || 0) + t.amount;
-      return acc;
-    }, {} as Record<string, number>);
-
-  const topCategories = Object.entries(expenseByCategory)
-    .sort(([, a], [, b]) => b - a)
-    .slice(0, 4)
-    .map(([catId, amount]) => {
-      const category = mockCategories.find(c => c.id === catId);
-      return { category, amount };
-    });
+  // Extract dashboard values with defaults
+  const monthlyIncome = dashboardData?.totalIncome ?? 0;
+  const monthlyExpense = dashboardData?.totalExpense ?? 0;
+  const balance = dashboardData?.balance ?? 0;
+  const topCategories = dashboardData?.topCategories ?? [];
 
   return (
     <div className="space-y-6">
@@ -98,88 +87,94 @@ const Dashboard: React.FC = () => {
             </Link>
           </CardHeader>
           <CardContent>
-            <div className="space-y-2">
-              {todayPlan.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex items-center gap-3 p-2 rounded-md hover:bg-muted/50 transition-colors"
-                >
-                  {item.completed ? (
-                    <CheckCircle className="h-4 w-4 text-success" />
-                  ) : (
-                    <Circle className="h-4 w-4 text-muted-foreground" />
-                  )}
-                  <span className={item.completed ? 'line-through text-muted-foreground' : ''}>
-                    {item.title}
-                  </span>
-                  {item.taskId && (
-                    <Badge variant="outline" className="ml-auto text-xs">
-                      Zadanie
-                    </Badge>
-                  )}
-                </div>
-              ))}
-            </div>
+            {isDailyPlanLoading ? (
+              <div className="space-y-2">
+                {[...Array(4)].map((_, i) => (
+                  <Skeleton key={i} className="h-10 w-full" />
+                ))}
+              </div>
+            ) : todayPlanItems.length === 0 ? (
+              <div className="text-center py-4 text-muted-foreground">
+                Brak planu na dzisiaj. Zaplanuj swój dzień!
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {todayPlanItems.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex items-center gap-3 p-2 rounded-md hover:bg-muted/50 transition-colors"
+                  >
+                    {item.done ? (
+                      <CheckCircle className="h-4 w-4 text-success" />
+                    ) : (
+                      <Circle className="h-4 w-4 text-muted-foreground" />
+                    )}
+                    <span className={item.done ? 'line-through text-muted-foreground' : ''}>
+                      {item.title}
+                    </span>
+                    {item.taskId && (
+                      <Badge variant="outline" className="ml-auto text-xs">
+                        Zadanie
+                      </Badge>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
 
         {/* Finance Summary */}
         <div className="space-y-4">
-          <div className="grid grid-cols-3 gap-4">
-            <StatCard
-              title="Przychody"
-              value={formatCurrency(monthlyIncome)}
-              icon={TrendingUp}
-              variant="income"
-            />
-            <StatCard
-              title="Wydatki"
-              value={formatCurrency(monthlyExpense)}
-              icon={TrendingDown}
-              variant="expense"
-            />
-            <StatCard
-              title="Bilans"
-              value={formatCurrency(balance)}
-              icon={Scale}
-              variant={balance >= 0 ? 'income' : 'expense'}
-            />
-          </div>
+          {isDashboardLoading ? (
+            <div className="grid grid-cols-3 gap-4">
+              {[...Array(3)].map((_, i) => (
+                <Skeleton key={i} className="h-24 w-full" />
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-3 gap-4">
+              <StatCard
+                title="Przychody"
+                value={formatCurrency(monthlyIncome)}
+                icon={TrendingUp}
+                variant="income"
+              />
+              <StatCard
+                title="Wydatki"
+                value={formatCurrency(monthlyExpense)}
+                icon={TrendingDown}
+                variant="expense"
+              />
+              <StatCard
+                title="Bilans"
+                value={formatCurrency(balance)}
+                icon={Scale}
+                variant={balance >= 0 ? 'income' : 'expense'}
+              />
+            </div>
+          )}
 
-          {/* Mini Chart */}
+          {/* Month Summary */}
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
-                Trend wydatków (grudzień)
+                {dashboardData?.monthName || 'Podsumowanie miesiąca'}
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="h-32">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={trendData}>
-                    <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                    <XAxis
-                      dataKey="name"
-                      tick={{ fontSize: 11 }}
-                      className="text-muted-foreground"
-                    />
-                    <YAxis tick={{ fontSize: 11 }} className="text-muted-foreground" />
-                    <RechartsTooltip
-                      contentStyle={{
-                        backgroundColor: 'hsl(var(--card))',
-                        border: '1px solid hsl(var(--border))',
-                        borderRadius: 'var(--radius)',
-                      }}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="wydatki"
-                      stroke="hsl(var(--primary))"
-                      fill="hsl(var(--primary) / 0.2)"
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
+              {isDashboardLoading ? (
+                <Skeleton className="h-16 w-full" />
+              ) : (
+                <div className="flex items-center justify-between">
+                  <div className="text-2xl font-bold">
+                    {formatCurrency(balance)}
+                  </div>
+                  <Badge variant={balance >= 0 ? 'default' : 'destructive'}>
+                    {balance >= 0 ? 'Na plusie' : 'Na minusie'}
+                  </Badge>
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>
@@ -196,28 +191,40 @@ const Dashboard: React.FC = () => {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-3">
-              {upcomingTasks.map((task) => {
-                const isOverdue = task.dueDate && new Date(task.dueDate) < new Date();
-                const isToday = task.dueDate === new Date().toISOString().split('T')[0];
-                return (
-                  <div
-                    key={task.id}
-                    className="flex items-center justify-between p-2 rounded-md hover:bg-muted/50"
-                  >
-                    <div className="flex items-center gap-3">
-                      {isOverdue && <AlertTriangle className="h-4 w-4 text-expense" />}
-                      <span className="text-sm">{task.title}</span>
-                    </div>
-                    <Badge
-                      variant={isOverdue ? 'destructive' : isToday ? 'default' : 'secondary'}
+            {isTasksLoading ? (
+              <div className="space-y-3">
+                {[...Array(3)].map((_, i) => (
+                  <Skeleton key={i} className="h-10 w-full" />
+                ))}
+              </div>
+            ) : upcomingTasks.length === 0 ? (
+              <div className="text-center py-4 text-muted-foreground">
+                Brak nadchodzących terminów
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {upcomingTasks.map((task) => {
+                  const isOverdue = task.dueDate && new Date(task.dueDate) < new Date();
+                  const isToday = task.dueDate === today.dateString;
+                  return (
+                    <div
+                      key={task.id}
+                      className="flex items-center justify-between p-2 rounded-md hover:bg-muted/50"
                     >
-                      {task.dueDate}
-                    </Badge>
-                  </div>
-                );
-              })}
-            </div>
+                      <div className="flex items-center gap-3">
+                        {isOverdue && <AlertTriangle className="h-4 w-4 text-expense" />}
+                        <span className="text-sm">{task.title}</span>
+                      </div>
+                      <Badge
+                        variant={isOverdue ? 'destructive' : isToday ? 'default' : 'secondary'}
+                      >
+                        {task.dueDate}
+                      </Badge>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -227,21 +234,32 @@ const Dashboard: React.FC = () => {
             <CardTitle className="text-lg font-medium">Top kategorie wydatków</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
-              {topCategories.map(({ category, amount }) => {
-                if (!category) return null;
-                const percentage = (amount / monthlyExpense) * 100;
-                return (
-                  <div key={category.id} className="space-y-1">
-                    <div className="flex items-center justify-between text-sm">
-                      <span>{category.name}</span>
-                      <span className="font-medium">{formatCurrency(amount)}</span>
+            {isDashboardLoading ? (
+              <div className="space-y-4">
+                {[...Array(4)].map((_, i) => (
+                  <Skeleton key={i} className="h-8 w-full" />
+                ))}
+              </div>
+            ) : topCategories.length === 0 ? (
+              <div className="text-center py-4 text-muted-foreground">
+                Brak danych o wydatkach
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {topCategories.map((cat) => {
+                  const percentage = monthlyExpense > 0 ? (cat.amount / monthlyExpense) * 100 : 0;
+                  return (
+                    <div key={cat.categoryId} className="space-y-1">
+                      <div className="flex items-center justify-between text-sm">
+                        <span>{cat.categoryName}</span>
+                        <span className="font-medium">{formatCurrency(cat.amount)}</span>
+                      </div>
+                      <Progress value={percentage} className="h-2" />
                     </div>
-                    <Progress value={percentage} className="h-2" />
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>

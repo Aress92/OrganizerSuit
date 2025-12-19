@@ -12,7 +12,8 @@
       "Bash(npm run tauri:*)",
       "Bash(timeout /t 60 /nobreak)",
       "Bash(findstr:*)",
-      "Bash(ping:*)"
+      "Bash(ping:*)",
+      "Bash(npx tsc --noEmit)"
     ]
   }
 }

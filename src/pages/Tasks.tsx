@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Pencil, Trash2, Search } from 'lucide-react';
+import { Plus, Pencil, Trash2, Search, Loader2 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -32,7 +32,9 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { FilterBar } from '@/components/shared/FilterBar';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { mockTasks, mockProjects, Task, formatDate } from '@/lib/mock-data';
+import { useTasks, useCreateTask, useUpdateTask, useDeleteTask } from '@/lib/queries/tasks';
+import { useProjects } from '@/lib/queries/projects';
+import { Task, CreateTaskDto, UpdateTaskDto } from '@/lib/tauri-api';
 import { toast } from '@/hooks/use-toast';
 
 const statusLabels = {
@@ -59,12 +61,35 @@ const priorityColors = {
   high: 'destructive',
 } as const;
 
+const formatDate = (dateStr: string | null) => {
+  if (!dateStr) return '—';
+  return new Date(dateStr).toLocaleDateString('pl-PL');
+};
+
+interface TaskFormData {
+  title: string;
+  status: 'todo' | 'in_progress' | 'done';
+  priority: 'low' | 'medium' | 'high';
+  projectId: string;
+  dueDate: string;
+  description: string;
+}
+
+const emptyFormData: TaskFormData = {
+  title: '',
+  status: 'todo',
+  priority: 'medium',
+  projectId: '',
+  dueDate: '',
+  description: '',
+};
+
 const Tasks: React.FC = () => {
-  const [tasks, setTasks] = useState<Task[]>(mockTasks);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [taskToDelete, setTaskToDelete] = useState<string | null>(null);
+  const [formData, setFormData] = useState<TaskFormData>(emptyFormData);
 
   // Filters
   const [searchTerm, setSearchTerm] = useState('');
@@ -73,14 +98,29 @@ const Tasks: React.FC = () => {
   const [projectFilter, setProjectFilter] = useState<string>('all');
   const [dueDateFilter, setDueDateFilter] = useState<string>('all');
 
-  const getProjectName = (projectId?: string) => {
+  // React Query hooks
+  const { data: tasks = [], isLoading: tasksLoading } = useTasks();
+  const { data: projects = [], isLoading: projectsLoading } = useProjects();
+  const createTask = useCreateTask();
+  const updateTask = useUpdateTask();
+  const deleteTask = useDeleteTask();
+
+  const getProjectName = (projectId?: string | null) => {
     if (!projectId) return '—';
-    const project = mockProjects.find(p => p.id === projectId);
+    const project = projects.find(p => p.id === projectId);
     return project?.name || '—';
   };
 
   const handleEdit = (task: Task) => {
     setSelectedTask(task);
+    setFormData({
+      title: task.title,
+      status: task.status,
+      priority: task.priority,
+      projectId: task.projectId || '',
+      dueDate: task.dueDate || '',
+      description: task.description || '',
+    });
     setSheetOpen(true);
   };
 
@@ -89,13 +129,21 @@ const Tasks: React.FC = () => {
     setDeleteDialogOpen(true);
   };
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (taskToDelete) {
-      setTasks(prev => prev.filter(t => t.id !== taskToDelete));
-      toast({
-        title: 'Usunięto zadanie',
-        duration: 2000,
-      });
+      try {
+        await deleteTask.mutateAsync(taskToDelete);
+        toast({
+          title: 'Usunięto zadanie',
+          duration: 2000,
+        });
+      } catch (error) {
+        toast({
+          title: 'Błąd',
+          description: 'Nie udało się usunąć zadania',
+          variant: 'destructive',
+        });
+      }
     }
     setDeleteDialogOpen(false);
     setTaskToDelete(null);
@@ -103,7 +151,52 @@ const Tasks: React.FC = () => {
 
   const handleNewTask = () => {
     setSelectedTask(null);
+    setFormData(emptyFormData);
     setSheetOpen(true);
+  };
+
+  const handleSave = async () => {
+    if (!formData.title.trim()) {
+      toast({
+        title: 'Błąd',
+        description: 'Tytuł jest wymagany',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    try {
+      if (selectedTask) {
+        const dto: UpdateTaskDto = {
+          title: formData.title,
+          status: formData.status,
+          priority: formData.priority,
+          projectId: formData.projectId || undefined,
+          dueDate: formData.dueDate || undefined,
+          description: formData.description || undefined,
+        };
+        await updateTask.mutateAsync({ id: selectedTask.id, dto });
+        toast({ title: 'Zapisano zmiany', duration: 2000 });
+      } else {
+        const dto: CreateTaskDto = {
+          title: formData.title,
+          status: formData.status,
+          priority: formData.priority,
+          projectId: formData.projectId || undefined,
+          dueDate: formData.dueDate || undefined,
+          description: formData.description || undefined,
+        };
+        await createTask.mutateAsync(dto);
+        toast({ title: 'Dodano zadanie', duration: 2000 });
+      }
+      setSheetOpen(false);
+    } catch (error) {
+      toast({
+        title: 'Błąd',
+        description: 'Nie udało się zapisać zadania',
+        variant: 'destructive',
+      });
+    }
   };
 
   const filteredTasks = tasks.filter(task => {
@@ -123,6 +216,9 @@ const Tasks: React.FC = () => {
 
     return true;
   });
+
+  const isLoading = tasksLoading || projectsLoading;
+  const isSaving = createTask.isPending || updateTask.isPending;
 
   return (
     <div className="space-y-6">
@@ -179,7 +275,7 @@ const Tasks: React.FC = () => {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Wszystkie</SelectItem>
-            {mockProjects.map(project => (
+            {projects.map(project => (
               <SelectItem key={project.id} value={project.id}>
                 {project.name}
               </SelectItem>
@@ -201,69 +297,77 @@ const Tasks: React.FC = () => {
 
       <Card>
         <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-[40%]">Tytuł</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Priorytet</TableHead>
-                <TableHead>Projekt</TableHead>
-                <TableHead>Termin</TableHead>
-                <TableHead className="text-right">Akcje</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredTasks.length === 0 ? (
+          {isLoading ? (
+            <div className="flex items-center justify-center py-8">
+              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
-                    Brak zadań spełniających kryteria
-                  </TableCell>
+                  <TableHead className="w-[40%]">Tytuł</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Priorytet</TableHead>
+                  <TableHead>Projekt</TableHead>
+                  <TableHead>Termin</TableHead>
+                  <TableHead className="text-right">Akcje</TableHead>
                 </TableRow>
-              ) : (
-                filteredTasks.map((task) => (
-                  <TableRow key={task.id}>
-                    <TableCell className="font-medium">{task.title}</TableCell>
-                    <TableCell>
-                      <Badge variant={statusColors[task.status]}>
-                        {statusLabels[task.status]}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={priorityColors[task.priority]}>
-                        {priorityLabels[task.priority]}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {getProjectName(task.projectId)}
-                    </TableCell>
-                    <TableCell>
-                      {task.dueDate ? formatDate(task.dueDate) : '—'}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-1">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8"
-                          onClick={() => handleEdit(task)}
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8 text-destructive"
-                          onClick={() => handleDelete(task.id)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
+              </TableHeader>
+              <TableBody>
+                {filteredTasks.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                      {tasks.length === 0
+                        ? 'Brak zadań. Kliknij "Dodaj zadanie" aby utworzyć pierwsze.'
+                        : 'Brak zadań spełniających kryteria'}
                     </TableCell>
                   </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+                ) : (
+                  filteredTasks.map((task) => (
+                    <TableRow key={task.id}>
+                      <TableCell className="font-medium">{task.title}</TableCell>
+                      <TableCell>
+                        <Badge variant={statusColors[task.status]}>
+                          {statusLabels[task.status]}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={priorityColors[task.priority]}>
+                          {priorityLabels[task.priority]}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {getProjectName(task.projectId)}
+                      </TableCell>
+                      <TableCell>
+                        {formatDate(task.dueDate)}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex justify-end gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8"
+                            onClick={() => handleEdit(task)}
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-destructive"
+                            onClick={() => handleDelete(task.id)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          )}
         </CardContent>
       </Card>
 
@@ -280,14 +384,20 @@ const Tasks: React.FC = () => {
               <Label htmlFor="task-title">Tytuł</Label>
               <Input
                 id="task-title"
-                defaultValue={selectedTask?.title}
+                value={formData.title}
+                onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
                 placeholder="Nazwa zadania"
               />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Status</Label>
-                <Select defaultValue={selectedTask?.status || 'todo'}>
+                <Select
+                  value={formData.status}
+                  onValueChange={(value: 'todo' | 'in_progress' | 'done') =>
+                    setFormData(prev => ({ ...prev, status: value }))
+                  }
+                >
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
@@ -300,7 +410,12 @@ const Tasks: React.FC = () => {
               </div>
               <div className="space-y-2">
                 <Label>Priorytet</Label>
-                <Select defaultValue={selectedTask?.priority || 'medium'}>
+                <Select
+                  value={formData.priority}
+                  onValueChange={(value: 'low' | 'medium' | 'high') =>
+                    setFormData(prev => ({ ...prev, priority: value }))
+                  }
+                >
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
@@ -314,12 +429,18 @@ const Tasks: React.FC = () => {
             </div>
             <div className="space-y-2">
               <Label>Projekt</Label>
-              <Select defaultValue={selectedTask?.projectId || ''}>
+              <Select
+                value={formData.projectId || 'none'}
+                onValueChange={(value) =>
+                  setFormData(prev => ({ ...prev, projectId: value === 'none' ? '' : value }))
+                }
+              >
                 <SelectTrigger>
                   <SelectValue placeholder="Wybierz projekt" />
                 </SelectTrigger>
                 <SelectContent>
-                  {mockProjects.map(project => (
+                  <SelectItem value="none">Bez projektu</SelectItem>
+                  {projects.map(project => (
                     <SelectItem key={project.id} value={project.id}>
                       {project.name}
                     </SelectItem>
@@ -332,14 +453,16 @@ const Tasks: React.FC = () => {
               <Input
                 id="task-date"
                 type="date"
-                defaultValue={selectedTask?.dueDate}
+                value={formData.dueDate}
+                onChange={(e) => setFormData(prev => ({ ...prev, dueDate: e.target.value }))}
               />
             </div>
             <div className="space-y-2">
               <Label htmlFor="task-desc">Opis</Label>
               <Textarea
                 id="task-desc"
-                defaultValue={selectedTask?.description}
+                value={formData.description}
+                onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
                 placeholder="Szczegóły zadania..."
                 rows={4}
               />
@@ -349,10 +472,8 @@ const Tasks: React.FC = () => {
             <Button variant="outline" onClick={() => setSheetOpen(false)}>
               Anuluj
             </Button>
-            <Button onClick={() => {
-              setSheetOpen(false);
-              toast({ title: selectedTask ? 'Zapisano zmiany' : 'Dodano zadanie', duration: 2000 });
-            }}>
+            <Button onClick={handleSave} disabled={isSaving}>
+              {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               {selectedTask ? 'Zapisz' : 'Dodaj'}
             </Button>
           </SheetFooter>

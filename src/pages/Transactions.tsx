@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Search, Pencil, Trash2, TrendingUp, TrendingDown } from 'lucide-react';
+import { Plus, Search, Pencil, Trash2, TrendingUp, TrendingDown, Loader2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -30,32 +30,69 @@ import {
 } from '@/components/ui/select';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { FilterBar } from '@/components/shared/FilterBar';
-import { StatCard } from '@/components/shared/StatCard';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import {
-  mockTransactions,
-  mockCategories,
-  Transaction,
-  formatCurrency,
-  formatDate,
-} from '@/lib/mock-data';
+  useTransactions,
+  useCreateTransaction,
+  useUpdateTransaction,
+  useDeleteTransaction,
+} from '@/lib/queries/transactions';
+import { useCategories } from '@/lib/queries/categories';
+import { Transaction, CreateTransactionDto, UpdateTransactionDto } from '@/lib/tauri-api';
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 
+const formatCurrency = (amount: number) => {
+  return new Intl.NumberFormat('pl-PL', {
+    style: 'currency',
+    currency: 'PLN',
+  }).format(amount);
+};
+
+const formatDate = (dateStr: string | null) => {
+  if (!dateStr) return '—';
+  return new Date(dateStr).toLocaleDateString('pl-PL');
+};
+
+interface TransactionFormData {
+  date: string;
+  type: 'income' | 'expense';
+  amount: string;
+  categoryId: string;
+  description: string;
+}
+
+const emptyFormData: TransactionFormData = {
+  date: new Date().toISOString().split('T')[0],
+  type: 'expense',
+  amount: '',
+  categoryId: '',
+  description: '',
+};
+
 const Transactions: React.FC = () => {
-  const [transactions, setTransactions] = useState<Transaction[]>(mockTransactions);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [transactionToDelete, setTransactionToDelete] = useState<string | null>(null);
+  const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
+  const [formData, setFormData] = useState<TransactionFormData>(emptyFormData);
 
   // Filters
   const [searchTerm, setSearchTerm] = useState('');
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
 
-  const getCategoryName = (categoryId: string) => {
-    return mockCategories.find(c => c.id === categoryId)?.name || '—';
+  // React Query hooks
+  const { data: transactions = [], isLoading: transactionsLoading } = useTransactions();
+  const { data: categories = [], isLoading: categoriesLoading } = useCategories();
+  const createTransaction = useCreateTransaction();
+  const updateTransaction = useUpdateTransaction();
+  const deleteTransaction = useDeleteTransaction();
+
+  const getCategoryName = (categoryId: string | null) => {
+    if (!categoryId) return '—';
+    return categories.find(c => c.id === categoryId)?.name || '—';
   };
 
   const handleDelete = (id: string) => {
@@ -63,28 +100,89 @@ const Transactions: React.FC = () => {
     setDeleteDialogOpen(true);
   };
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (transactionToDelete) {
-      setTransactions(prev => prev.filter(t => t.id !== transactionToDelete));
-      toast({
-        title: 'Usunięto transakcję',
-        duration: 2000,
-      });
+      try {
+        await deleteTransaction.mutateAsync(transactionToDelete);
+        toast({
+          title: 'Usunięto transakcję',
+          duration: 2000,
+        });
+      } catch (error) {
+        toast({
+          title: 'Błąd',
+          description: 'Nie udało się usunąć transakcji',
+          variant: 'destructive',
+        });
+      }
     }
     setDeleteDialogOpen(false);
     setTransactionToDelete(null);
   };
 
-  const handleAddTransaction = () => {
-    toast({
-      title: 'Dodano transakcję',
-      duration: 2000,
+  const handleEdit = (transaction: Transaction) => {
+    setSelectedTransaction(transaction);
+    setFormData({
+      date: transaction.date,
+      type: transaction.type,
+      amount: transaction.amount.toString(),
+      categoryId: transaction.categoryId || '',
+      description: transaction.description || '',
     });
-    setDialogOpen(false);
+    setDialogOpen(true);
+  };
+
+  const handleNewTransaction = () => {
+    setSelectedTransaction(null);
+    setFormData(emptyFormData);
+    setDialogOpen(true);
+  };
+
+  const handleSave = async () => {
+    const amount = parseFloat(formData.amount);
+    if (isNaN(amount) || amount <= 0) {
+      toast({
+        title: 'Błąd',
+        description: 'Kwota musi być większa od 0',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    try {
+      if (selectedTransaction) {
+        const dto: UpdateTransactionDto = {
+          date: formData.date,
+          type: formData.type,
+          amount,
+          categoryId: formData.categoryId || undefined,
+          description: formData.description || undefined,
+        };
+        await updateTransaction.mutateAsync({ id: selectedTransaction.id, dto });
+        toast({ title: 'Zapisano zmiany', duration: 2000 });
+      } else {
+        const dto: CreateTransactionDto = {
+          date: formData.date,
+          type: formData.type,
+          amount,
+          categoryId: formData.categoryId || undefined,
+          description: formData.description || undefined,
+        };
+        await createTransaction.mutateAsync(dto);
+        toast({ title: 'Dodano transakcję', duration: 2000 });
+      }
+      setDialogOpen(false);
+    } catch (error) {
+      toast({
+        title: 'Błąd',
+        description: 'Nie udało się zapisać transakcji',
+        variant: 'destructive',
+      });
+    }
   };
 
   const filteredTransactions = transactions.filter(t => {
-    if (searchTerm && !t.description.toLowerCase().includes(searchTerm.toLowerCase())) {
+    if (searchTerm && !(t.description || '').toLowerCase().includes(searchTerm.toLowerCase())) {
       return false;
     }
     if (typeFilter !== 'all' && t.type !== typeFilter) return false;
@@ -102,6 +200,12 @@ const Transactions: React.FC = () => {
 
   const balance = totalIncome - totalExpense;
 
+  const isLoading = transactionsLoading || categoriesLoading;
+  const isSaving = createTransaction.isPending || updateTransaction.isPending;
+
+  // Filter categories by type for the form
+  const filteredCategories = categories.filter(c => c.type === formData.type);
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -112,7 +216,7 @@ const Transactions: React.FC = () => {
           <Tooltip>
             <TooltipTrigger asChild>
               <DialogTrigger asChild>
-                <Button className="gap-2">
+                <Button className="gap-2" onClick={handleNewTransaction}>
                   <Plus className="h-4 w-4" />
                   Dodaj transakcję
                 </Button>
@@ -122,17 +226,29 @@ const Transactions: React.FC = () => {
           </Tooltip>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Nowa transakcja</DialogTitle>
+              <DialogTitle>
+                {selectedTransaction ? 'Edytuj transakcję' : 'Nowa transakcja'}
+              </DialogTitle>
             </DialogHeader>
             <div className="space-y-4 py-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="trans-date">Data</Label>
-                  <Input id="trans-date" type="date" defaultValue={new Date().toISOString().split('T')[0]} />
+                  <Input
+                    id="trans-date"
+                    type="date"
+                    value={formData.date}
+                    onChange={(e) => setFormData(prev => ({ ...prev, date: e.target.value }))}
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label>Typ</Label>
-                  <Select defaultValue="expense">
+                  <Select
+                    value={formData.type}
+                    onValueChange={(value: 'income' | 'expense') =>
+                      setFormData(prev => ({ ...prev, type: value, categoryId: '' }))
+                    }
+                  >
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
@@ -146,16 +262,30 @@ const Transactions: React.FC = () => {
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="trans-amount">Kwota (PLN)</Label>
-                  <Input id="trans-amount" type="number" step="0.01" placeholder="0.00" />
+                  <Input
+                    id="trans-amount"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    placeholder="0.00"
+                    value={formData.amount}
+                    onChange={(e) => setFormData(prev => ({ ...prev, amount: e.target.value }))}
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label>Kategoria</Label>
-                  <Select>
+                  <Select
+                    value={formData.categoryId || 'none'}
+                    onValueChange={(value) =>
+                      setFormData(prev => ({ ...prev, categoryId: value === 'none' ? '' : value }))
+                    }
+                  >
                     <SelectTrigger>
                       <SelectValue placeholder="Wybierz kategorię" />
                     </SelectTrigger>
                     <SelectContent>
-                      {mockCategories.map(cat => (
+                      <SelectItem value="none">Bez kategorii</SelectItem>
+                      {filteredCategories.map(cat => (
                         <SelectItem key={cat.id} value={cat.id}>
                           {cat.name}
                         </SelectItem>
@@ -166,14 +296,22 @@ const Transactions: React.FC = () => {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="trans-desc">Opis</Label>
-                <Input id="trans-desc" placeholder="Opis transakcji" />
+                <Input
+                  id="trans-desc"
+                  placeholder="Opis transakcji"
+                  value={formData.description}
+                  onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
+                />
               </div>
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setDialogOpen(false)}>
                 Anuluj
               </Button>
-              <Button onClick={handleAddTransaction}>Dodaj</Button>
+              <Button onClick={handleSave} disabled={isSaving}>
+                {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {selectedTransaction ? 'Zapisz' : 'Dodaj'}
+              </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -208,7 +346,7 @@ const Transactions: React.FC = () => {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Wszystkie</SelectItem>
-                {mockCategories.map(cat => (
+                {categories.map(cat => (
                   <SelectItem key={cat.id} value={cat.id}>
                     {cat.name}
                   </SelectItem>
@@ -219,73 +357,86 @@ const Transactions: React.FC = () => {
 
           <Card>
             <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Data</TableHead>
-                    <TableHead>Typ</TableHead>
-                    <TableHead className="text-right">Kwota</TableHead>
-                    <TableHead>Kategoria</TableHead>
-                    <TableHead>Opis</TableHead>
-                    <TableHead className="text-right">Akcje</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredTransactions.length === 0 ? (
+              {isLoading ? (
+                <div className="flex items-center justify-center py-8">
+                  <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                </div>
+              ) : (
+                <Table>
+                  <TableHeader>
                     <TableRow>
-                      <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
-                        Brak transakcji spełniających kryteria
-                      </TableCell>
+                      <TableHead>Data</TableHead>
+                      <TableHead>Typ</TableHead>
+                      <TableHead className="text-right">Kwota</TableHead>
+                      <TableHead>Kategoria</TableHead>
+                      <TableHead>Opis</TableHead>
+                      <TableHead className="text-right">Akcje</TableHead>
                     </TableRow>
-                  ) : (
-                    filteredTransactions.map((transaction) => (
-                      <TableRow key={transaction.id}>
-                        <TableCell className="font-medium">
-                          {formatDate(transaction.date)}
-                        </TableCell>
-                        <TableCell>
-                          <Badge
-                            variant={transaction.type === 'income' ? 'default' : 'secondary'}
-                            className={cn(
-                              transaction.type === 'income'
-                                ? 'bg-income/10 text-income hover:bg-income/20'
-                                : 'bg-expense/10 text-expense hover:bg-expense/20'
-                            )}
-                          >
-                            {transaction.type === 'income' ? 'Przychód' : 'Wydatek'}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className={cn(
-                          'text-right font-mono font-medium',
-                          transaction.type === 'income' ? 'text-income' : 'text-expense'
-                        )}>
-                          {transaction.type === 'income' ? '+' : '-'}
-                          {formatCurrency(transaction.amount)}
-                        </TableCell>
-                        <TableCell>{getCategoryName(transaction.categoryId)}</TableCell>
-                        <TableCell className="max-w-[200px] truncate">
-                          {transaction.description}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex justify-end gap-1">
-                            <Button variant="ghost" size="icon" className="h-8 w-8">
-                              <Pencil className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8 text-destructive"
-                              onClick={() => handleDelete(transaction.id)}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredTransactions.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                          {transactions.length === 0
+                            ? 'Brak transakcji. Kliknij "Dodaj transakcję" aby utworzyć pierwszą.'
+                            : 'Brak transakcji spełniających kryteria'}
                         </TableCell>
                       </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
+                    ) : (
+                      filteredTransactions.map((transaction) => (
+                        <TableRow key={transaction.id}>
+                          <TableCell className="font-medium">
+                            {formatDate(transaction.date)}
+                          </TableCell>
+                          <TableCell>
+                            <Badge
+                              variant={transaction.type === 'income' ? 'default' : 'secondary'}
+                              className={cn(
+                                transaction.type === 'income'
+                                  ? 'bg-income/10 text-income hover:bg-income/20'
+                                  : 'bg-expense/10 text-expense hover:bg-expense/20'
+                              )}
+                            >
+                              {transaction.type === 'income' ? 'Przychód' : 'Wydatek'}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className={cn(
+                            'text-right font-mono font-medium',
+                            transaction.type === 'income' ? 'text-income' : 'text-expense'
+                          )}>
+                            {transaction.type === 'income' ? '+' : '-'}
+                            {formatCurrency(transaction.amount)}
+                          </TableCell>
+                          <TableCell>{getCategoryName(transaction.categoryId)}</TableCell>
+                          <TableCell className="max-w-[200px] truncate">
+                            {transaction.description || '—'}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <div className="flex justify-end gap-1">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8"
+                                onClick={() => handleEdit(transaction)}
+                              >
+                                <Pencil className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 text-destructive"
+                                onClick={() => handleDelete(transaction.id)}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              )}
             </CardContent>
           </Card>
         </div>
