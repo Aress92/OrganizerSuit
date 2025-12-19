@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cat:*)",
+      "Bash(dir:*)",
+      "Bash(npm install:*)",
+      "Bash(npx tauri init:*)",
+      "Bash(cargo check:*)",
+      "Bash(npm run build:*)",
+      "Bash(npx tauri signer generate:*)",
+      "Bash(npm run tauri:build:*)",
+      "Bash(npm run tauri:*)",
+      "Bash(timeout /t 60 /nobreak)",
+      "Bash(findstr:*)",
+      "Bash(ping:*)"
+    ]
+  }
+}
