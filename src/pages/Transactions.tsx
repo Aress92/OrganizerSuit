@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Plus, Search, Pencil, Trash2, TrendingUp, TrendingDown, Loader2 } from 'lucide-react';
+import React, { useState, useCallback } from 'react';
+import { Plus, Search, Pencil, Trash2, TrendingUp, TrendingDown, Loader2, CheckSquare, Square } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -41,19 +41,9 @@ import {
 import { useCategories } from '@/lib/queries/categories';
 import { Transaction, CreateTransactionDto, UpdateTransactionDto } from '@/lib/tauri-api';
 import { toast } from '@/hooks/use-toast';
-import { cn } from '@/lib/utils';
-
-const formatCurrency = (amount: number) => {
-  return new Intl.NumberFormat('pl-PL', {
-    style: 'currency',
-    currency: 'PLN',
-  }).format(amount);
-};
-
-const formatDate = (dateStr: string | null) => {
-  if (!dateStr) return '—';
-  return new Date(dateStr).toLocaleDateString('pl-PL');
-};
+import { cn, formatCurrency, formatDate } from '@/lib/utils';
+import { transactionSchema } from '@/lib/validations';
+import { useKeyboardShortcuts } from '@/hooks/use-keyboard-shortcuts';
 
 interface TransactionFormData {
   date: string;
@@ -77,6 +67,12 @@ const Transactions: React.FC = () => {
   const [transactionToDelete, setTransactionToDelete] = useState<string | null>(null);
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
   const [formData, setFormData] = useState<TransactionFormData>(emptyFormData);
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+
+  // Bulk selection
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkDeleteDialogOpen, setBulkDeleteDialogOpen] = useState(false);
+  const [isBulkDeleting, setIsBulkDeleting] = useState(false);
 
   // Filters
   const [searchTerm, setSearchTerm] = useState('');
@@ -138,16 +134,73 @@ const Transactions: React.FC = () => {
     setDialogOpen(true);
   };
 
-  const handleSave = async () => {
-    const amount = parseFloat(formData.amount);
-    if (isNaN(amount) || amount <= 0) {
+  // Bulk selection handlers
+  const toggleSelectAll = () => {
+    if (selectedIds.size === filteredTransactions.length) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(filteredTransactions.map(t => t.id)));
+    }
+  };
+
+  const toggleSelect = (id: string) => {
+    const newSelected = new Set(selectedIds);
+    if (newSelected.has(id)) {
+      newSelected.delete(id);
+    } else {
+      newSelected.add(id);
+    }
+    setSelectedIds(newSelected);
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedIds.size === 0) return;
+
+    setIsBulkDeleting(true);
+    try {
+      const deletePromises = Array.from(selectedIds).map(id =>
+        deleteTransaction.mutateAsync(id)
+      );
+      await Promise.all(deletePromises);
+
+      toast({
+        title: `Usunięto ${selectedIds.size} transakcji`,
+        duration: 2000,
+      });
+      setSelectedIds(new Set());
+    } catch (error) {
       toast({
         title: 'Błąd',
-        description: 'Kwota musi być większa od 0',
+        description: 'Nie udało się usunąć niektórych transakcji',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsBulkDeleting(false);
+      setBulkDeleteDialogOpen(false);
+    }
+  };
+
+  const handleSave = async () => {
+    // Validate with Zod
+    const result = transactionSchema.safeParse(formData);
+    if (!result.success) {
+      const errors: Record<string, string> = {};
+      result.error.errors.forEach((err) => {
+        if (err.path[0]) {
+          errors[err.path[0] as string] = err.message;
+        }
+      });
+      setFormErrors(errors);
+      toast({
+        title: 'Błąd walidacji',
+        description: result.error.errors[0]?.message || 'Sprawdź formularz',
         variant: 'destructive',
       });
       return;
     }
+
+    setFormErrors({});
+    const amount = parseFloat(formData.amount);
 
     try {
       if (selectedTransaction) {
@@ -203,6 +256,20 @@ const Transactions: React.FC = () => {
   const isLoading = transactionsLoading || categoriesLoading;
   const isSaving = createTransaction.isPending || updateTransaction.isPending;
 
+  // Keyboard shortcuts
+  const handleShortcutNewTransaction = useCallback(() => {
+    handleNewTransaction();
+  }, []);
+
+  useKeyboardShortcuts([
+    {
+      key: 'n',
+      ctrlKey: true,
+      handler: handleShortcutNewTransaction,
+      description: 'Nowa transakcja',
+    },
+  ], !dialogOpen && !deleteDialogOpen);
+
   // Filter categories by type for the form
   const filteredCategories = categories.filter(c => c.type === formData.type);
 
@@ -212,18 +279,34 @@ const Transactions: React.FC = () => {
         title="Transakcje"
         description="Zarządzaj swoimi przychodami i wydatkami"
       >
-        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <DialogTrigger asChild>
-                <Button className="gap-2" onClick={handleNewTransaction}>
-                  <Plus className="h-4 w-4" />
-                  Dodaj transakcję
-                </Button>
-              </DialogTrigger>
-            </TooltipTrigger>
-            <TooltipContent>Ctrl+Shift+N</TooltipContent>
-          </Tooltip>
+        <div className="flex items-center gap-2">
+          {selectedIds.size > 0 && (
+            <Button
+              variant="destructive"
+              onClick={() => setBulkDeleteDialogOpen(true)}
+              className="gap-2"
+              disabled={isBulkDeleting}
+            >
+              {isBulkDeleting ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Trash2 className="h-4 w-4" />
+              )}
+              Usuń ({selectedIds.size})
+            </Button>
+          )}
+          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <DialogTrigger asChild>
+                  <Button className="gap-2" onClick={handleNewTransaction}>
+                    <Plus className="h-4 w-4" />
+                    Dodaj transakcję
+                  </Button>
+                </DialogTrigger>
+              </TooltipTrigger>
+              <TooltipContent>Ctrl+N</TooltipContent>
+            </Tooltip>
           <DialogContent>
             <DialogHeader>
               <DialogTitle>
@@ -314,7 +397,8 @@ const Transactions: React.FC = () => {
               </Button>
             </DialogFooter>
           </DialogContent>
-        </Dialog>
+          </Dialog>
+        </div>
       </PageHeader>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
@@ -365,6 +449,21 @@ const Transactions: React.FC = () => {
                 <Table>
                   <TableHeader>
                     <TableRow>
+                      <TableHead className="w-10">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-6 w-6"
+                          onClick={toggleSelectAll}
+                          aria-label={selectedIds.size === filteredTransactions.length ? 'Odznacz wszystkie' : 'Zaznacz wszystkie'}
+                        >
+                          {selectedIds.size === filteredTransactions.length && filteredTransactions.length > 0 ? (
+                            <CheckSquare className="h-4 w-4" />
+                          ) : (
+                            <Square className="h-4 w-4" />
+                          )}
+                        </Button>
+                      </TableHead>
                       <TableHead>Data</TableHead>
                       <TableHead>Typ</TableHead>
                       <TableHead className="text-right">Kwota</TableHead>
@@ -376,7 +475,7 @@ const Transactions: React.FC = () => {
                   <TableBody>
                     {filteredTransactions.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                        <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                           {transactions.length === 0
                             ? 'Brak transakcji. Kliknij "Dodaj transakcję" aby utworzyć pierwszą.'
                             : 'Brak transakcji spełniających kryteria'}
@@ -384,7 +483,22 @@ const Transactions: React.FC = () => {
                       </TableRow>
                     ) : (
                       filteredTransactions.map((transaction) => (
-                        <TableRow key={transaction.id}>
+                        <TableRow key={transaction.id} className={selectedIds.has(transaction.id) ? 'bg-muted/50' : ''}>
+                          <TableCell>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-6 w-6"
+                              onClick={() => toggleSelect(transaction.id)}
+                              aria-label={selectedIds.has(transaction.id) ? 'Odznacz' : 'Zaznacz'}
+                            >
+                              {selectedIds.has(transaction.id) ? (
+                                <CheckSquare className="h-4 w-4 text-primary" />
+                              ) : (
+                                <Square className="h-4 w-4" />
+                              )}
+                            </Button>
+                          </TableCell>
                           <TableCell className="font-medium">
                             {formatDate(transaction.date)}
                           </TableCell>
@@ -500,6 +614,16 @@ const Transactions: React.FC = () => {
         description="Czy na pewno chcesz usunąć tę transakcję? Tej operacji nie można cofnąć."
         confirmLabel="Usuń"
         onConfirm={confirmDelete}
+        variant="destructive"
+      />
+
+      <ConfirmDialog
+        open={bulkDeleteDialogOpen}
+        onOpenChange={setBulkDeleteDialogOpen}
+        title={`Usuń ${selectedIds.size} transakcji`}
+        description={`Czy na pewno chcesz usunąć ${selectedIds.size} zaznaczonych transakcji? Tej operacji nie można cofnąć.`}
+        confirmLabel={isBulkDeleting ? 'Usuwanie...' : 'Usuń wszystkie'}
+        onConfirm={handleBulkDelete}
         variant="destructive"
       />
     </div>

@@ -76,6 +76,7 @@ const Notes: React.FC = () => {
     if (notes.length > 0 && !selectedNote) {
       handleSelectNote(notes[0]);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [notes]);
 
   const handleSelectNote = (note: Note) => {

@@ -25,16 +25,11 @@ import { EmptyState } from '@/components/shared/EmptyState';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { useBudgets, useCreateBudget, useDeleteBudget } from '@/lib/queries/budgets';
 import { useCategories } from '@/lib/queries/categories';
+import { useTransactions } from '@/lib/queries/transactions';
 import { CreateBudgetDto } from '@/lib/tauri-api';
 import { toast } from '@/hooks/use-toast';
-import { cn } from '@/lib/utils';
-
-const formatCurrency = (amount: number) => {
-  return new Intl.NumberFormat('pl-PL', {
-    style: 'currency',
-    currency: 'PLN',
-  }).format(amount);
-};
+import { cn, formatCurrency, formatMonth } from '@/lib/utils';
+import { TrendingUp, TrendingDown, Wallet } from 'lucide-react';
 
 interface BudgetFormData {
   categoryId: string;
@@ -60,10 +55,25 @@ const Budgets: React.FC = () => {
     year: selectedYear,
   });
   const { data: categories = [], isLoading: categoriesLoading } = useCategories();
+  const { data: transactions = [], isLoading: transactionsLoading } = useTransactions({
+    month: selectedMonth,
+    year: selectedYear,
+  });
   const createBudget = useCreateBudget();
   const deleteBudget = useDeleteBudget();
 
   const expenseCategories = categories.filter(c => c.type === 'expense' && c.active);
+
+  // Calculate monthly totals from all transactions
+  const monthlyIncome = transactions
+    .filter(t => t.type === 'income')
+    .reduce((sum, t) => sum + t.amount, 0);
+
+  const monthlyExpense = transactions
+    .filter(t => t.type === 'expense')
+    .reduce((sum, t) => sum + t.amount, 0);
+
+  const monthlyBalance = monthlyIncome - monthlyExpense;
 
   const getCategoryName = (categoryId: string | null) => {
     if (!categoryId) return 'Ogólny';
@@ -75,10 +85,7 @@ const Budgets: React.FC = () => {
     return categories.find(c => c.id === categoryId)?.color || 'hsl(var(--muted))';
   };
 
-  const formatMonth = () => {
-    const date = new Date(selectedYear, selectedMonth - 1);
-    return date.toLocaleDateString('pl-PL', { month: 'long', year: 'numeric' });
-  };
+  const currentMonthFormatted = formatMonth(selectedMonth, selectedYear);
 
   const goToPreviousMonth = () => {
     if (selectedMonth === 1) {
@@ -165,7 +172,7 @@ const Budgets: React.FC = () => {
   const totalSpent = budgets.reduce((sum, b) => sum + b.spentAmount, 0);
   const totalProgress = totalLimit > 0 ? (totalSpent / totalLimit) * 100 : 0;
 
-  const isLoading = budgetsLoading || categoriesLoading;
+  const isLoading = budgetsLoading || categoriesLoading || transactionsLoading;
   const isSaving = createBudget.isPending;
 
   if (isLoading) {
@@ -234,7 +241,7 @@ const Budgets: React.FC = () => {
                 />
               </div>
               <div className="text-sm text-muted-foreground">
-                Budżet dla: <span className="font-medium capitalize">{formatMonth()}</span>
+                Budżet dla: <span className="font-medium capitalize">{currentMonthFormatted}</span>
               </div>
             </div>
             <DialogFooter>
@@ -259,7 +266,7 @@ const Budgets: React.FC = () => {
             </Button>
             <div className="text-center">
               <p className="text-lg font-medium capitalize">
-                {formatMonth()}
+                {currentMonthFormatted}
               </p>
             </div>
             <Button variant="ghost" size="icon" onClick={goToNextMonth}>
@@ -269,7 +276,91 @@ const Budgets: React.FC = () => {
         </CardContent>
       </Card>
 
-      {/* Summary */}
+      {/* Monthly Financial Overview */}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+            <Wallet className="h-4 w-4" />
+            Bilans miesiąca
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {/* Income */}
+            <div className="p-4 rounded-lg bg-income/10 border border-income/20">
+              <div className="flex items-center gap-2 mb-1">
+                <TrendingUp className="h-4 w-4 text-income" />
+                <span className="text-sm text-muted-foreground">Przychody</span>
+              </div>
+              <p className="text-xl font-bold text-income">
+                +{formatCurrency(monthlyIncome)}
+              </p>
+            </div>
+
+            {/* Expenses */}
+            <div className="p-4 rounded-lg bg-expense/10 border border-expense/20">
+              <div className="flex items-center gap-2 mb-1">
+                <TrendingDown className="h-4 w-4 text-expense" />
+                <span className="text-sm text-muted-foreground">Wydatki</span>
+              </div>
+              <p className="text-xl font-bold text-expense">
+                -{formatCurrency(monthlyExpense)}
+              </p>
+            </div>
+
+            {/* Balance */}
+            <div className={cn(
+              "p-4 rounded-lg border",
+              monthlyBalance >= 0
+                ? "bg-income/10 border-income/20"
+                : "bg-expense/10 border-expense/20"
+            )}>
+              <div className="flex items-center gap-2 mb-1">
+                <Wallet className="h-4 w-4" />
+                <span className="text-sm text-muted-foreground">Bilans</span>
+              </div>
+              <p className={cn(
+                "text-xl font-bold",
+                monthlyBalance >= 0 ? "text-income" : "text-expense"
+              )}>
+                {monthlyBalance >= 0 ? '+' : ''}{formatCurrency(monthlyBalance)}
+              </p>
+            </div>
+          </div>
+
+          {/* Budget remaining info */}
+          {totalLimit > 0 && (
+            <div className="mt-4 pt-4 border-t">
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">
+                  Dostępne z budżetu ({formatCurrency(totalLimit)}):
+                </span>
+                <span className={cn(
+                  "font-medium",
+                  totalLimit - totalSpent >= 0 ? "text-income" : "text-expense"
+                )}>
+                  {formatCurrency(totalLimit - totalSpent)}
+                </span>
+              </div>
+              {monthlyIncome > 0 && (
+                <div className="flex items-center justify-between text-sm mt-1">
+                  <span className="text-muted-foreground">
+                    Razem dostępne (budżet + przychody):
+                  </span>
+                  <span className={cn(
+                    "font-bold",
+                    (totalLimit - totalSpent + monthlyIncome) >= 0 ? "text-income" : "text-expense"
+                  )}>
+                    {formatCurrency(totalLimit - totalSpent + monthlyIncome)}
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Budget Categories Summary */}
       {budgets.length > 0 && (
         <Card>
           <CardHeader className="pb-2">

@@ -29,6 +29,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { formatCurrency, formatMonth } from '@/lib/utils';
 
 const COLORS = [
   'hsl(158, 64%, 51%)',
@@ -39,13 +40,6 @@ const COLORS = [
   'hsl(0, 72%, 50%)',
   'hsl(330, 65%, 50%)',
 ];
-
-const formatCurrency = (amount: number) => {
-  return new Intl.NumberFormat('pl-PL', {
-    style: 'currency',
-    currency: 'PLN',
-  }).format(amount);
-};
 
 const Reports: React.FC = () => {
   const now = new Date();
@@ -69,10 +63,7 @@ const Reports: React.FC = () => {
 
   const { data: categories = [], isLoading: categoriesLoading } = useCategories();
 
-  const formatMonth = () => {
-    const date = new Date(selectedYear, selectedMonth - 1);
-    return date.toLocaleDateString('pl-PL', { month: 'long', year: 'numeric' });
-  };
+  const currentMonthFormatted = formatMonth(selectedMonth, selectedYear);
 
   // Calculate expense by category for monthly view
   const expenseByCategory = useMemo(() => {
@@ -202,12 +193,13 @@ const Reports: React.FC = () => {
           {/* Month selector */}
           <Card>
             <CardContent className="py-4">
-              <div className="flex items-end gap-4">
-                <div className="space-y-2">
+              <div className="flex flex-col sm:flex-row sm:items-end gap-3 sm:gap-4">
+                <div className="space-y-2 w-full sm:w-auto">
                   <Label htmlFor="month">Miesiąc</Label>
                   <Input
                     id="month"
                     type="month"
+                    className="w-full sm:w-48"
                     value={`${selectedYear}-${String(selectedMonth).padStart(2, '0')}`}
                     onChange={(e) => {
                       const [year, month] = e.target.value.split('-');
@@ -223,7 +215,7 @@ const Reports: React.FC = () => {
           <Card>
             <CardHeader>
               <CardTitle className="text-sm font-medium text-muted-foreground capitalize">
-                {formatMonth()}
+                {currentMonthFormatted}
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -386,32 +378,36 @@ const Reports: React.FC = () => {
         <TabsContent value="range" className="mt-4 space-y-6">
           <Card>
             <CardContent className="py-4">
-              <div className="flex items-end gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="start-date">Od</Label>
-                  <Input
-                    id="start-date"
-                    type="date"
-                    value={dateRange.start}
-                    onChange={(e) => {
-                      setDateRange(prev => ({ ...prev, start: e.target.value }));
-                      setRangeGenerated(false);
-                    }}
-                  />
+              <div className="flex flex-col sm:flex-row sm:items-end gap-3 sm:gap-4">
+                <div className="grid grid-cols-2 sm:flex gap-3 sm:gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="start-date">Od</Label>
+                    <Input
+                      id="start-date"
+                      type="date"
+                      className="w-full"
+                      value={dateRange.start}
+                      onChange={(e) => {
+                        setDateRange(prev => ({ ...prev, start: e.target.value }));
+                        setRangeGenerated(false);
+                      }}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="end-date">Do</Label>
+                    <Input
+                      id="end-date"
+                      type="date"
+                      className="w-full"
+                      value={dateRange.end}
+                      onChange={(e) => {
+                        setDateRange(prev => ({ ...prev, end: e.target.value }));
+                        setRangeGenerated(false);
+                      }}
+                    />
+                  </div>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="end-date">Do</Label>
-                  <Input
-                    id="end-date"
-                    type="date"
-                    value={dateRange.end}
-                    onChange={(e) => {
-                      setDateRange(prev => ({ ...prev, end: e.target.value }));
-                      setRangeGenerated(false);
-                    }}
-                  />
-                </div>
-                <Button onClick={handleGenerateReport} disabled={rangeLoading}>
+                <Button onClick={handleGenerateReport} disabled={rangeLoading} className="w-full sm:w-auto">
                   {rangeLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   Generuj raport
                 </Button>

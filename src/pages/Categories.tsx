@@ -33,6 +33,7 @@ import { Category, CreateCategoryDto, UpdateCategoryDto } from '@/lib/tauri-api'
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import * as Icons from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 
 const iconOptions = [
   'Banknote', 'Laptop', 'UtensilsCrossed', 'Car', 'Gamepad2',
@@ -176,7 +177,7 @@ const Categories: React.FC = () => {
 
   const renderIcon = (iconName: string | null) => {
     if (!iconName) return null;
-    const IconComponent = (Icons as any)[iconName];
+    const IconComponent = (Icons as unknown as Record<string, LucideIcon>)[iconName];
     return IconComponent ? <IconComponent className="h-4 w-4" /> : null;
   };
 

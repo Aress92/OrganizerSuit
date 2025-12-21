@@ -63,6 +63,7 @@ const DayPlan: React.FC = () => {
   const [newItemTitle, setNewItemTitle] = useState('');
   const [newItemTaskId, setNewItemTaskId] = useState<string>('');
   const [hasChanges, setHasChanges] = useState(false);
+  const [quickAddText, setQuickAddText] = useState('');
 
   const dateString = formatDateISO(currentDate);
   const { data: dailyPlan, isLoading } = useDailyPlan(dateString);
@@ -136,6 +137,27 @@ const DayPlan: React.FC = () => {
   const removeItem = (index: number) => {
     setItems(prev => prev.filter((_, i) => i !== index));
     setHasChanges(true);
+  };
+
+  const quickAddItem = () => {
+    if (!quickAddText.trim()) return;
+
+    const newItem: LocalPlanItem = {
+      title: quickAddText.trim(),
+      orderNo: items.length,
+      done: false,
+    };
+
+    setItems(prev => [...prev, newItem]);
+    setQuickAddText('');
+    setHasChanges(true);
+  };
+
+  const handleQuickAddKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && quickAddText.trim()) {
+      e.preventDefault();
+      quickAddItem();
+    }
   };
 
   const savePlan = async () => {
@@ -240,12 +262,15 @@ const DayPlan: React.FC = () => {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="task">Powiązane zadanie (opcjonalnie)</Label>
-                  <Select value={newItemTaskId} onValueChange={setNewItemTaskId}>
+                  <Select
+                    value={newItemTaskId || 'none'}
+                    onValueChange={(value) => setNewItemTaskId(value === 'none' ? '' : value)}
+                  >
                     <SelectTrigger>
                       <SelectValue placeholder="Wybierz zadanie" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">Brak</SelectItem>
+                      <SelectItem value="none">Brak powiązania</SelectItem>
                       {tasks.map(task => (
                         <SelectItem key={task.id} value={task.id}>
                           {task.title}
@@ -297,13 +322,35 @@ const DayPlan: React.FC = () => {
         </TabsList>
       </Tabs>
 
+      {/* Quick Add */}
+      <Card>
+        <CardContent className="p-4">
+          <div className="flex gap-2">
+            <Input
+              placeholder="Wpisz i naciśnij Enter aby dodać..."
+              value={quickAddText}
+              onChange={(e) => setQuickAddText(e.target.value)}
+              onKeyDown={handleQuickAddKeyDown}
+              className="flex-1"
+            />
+            <Button
+              onClick={quickAddItem}
+              disabled={!quickAddText.trim()}
+              size="icon"
+            >
+              <Plus className="h-4 w-4" />
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Plan Items */}
       <Card>
         <CardContent className="p-4">
           {items.length === 0 ? (
             <EmptyState
               title="Brak pozycji"
-              description="Dodaj pierwszą pozycję do planu dnia"
+              description="Wpisz w pole powyżej lub kliknij 'Dodaj pozycję'"
               actionLabel="Dodaj pozycję"
               onAction={() => setDialogOpen(true)}
             />

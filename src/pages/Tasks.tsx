@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Plus, Pencil, Trash2, Search, Loader2 } from 'lucide-react';
+import React, { useState, useCallback } from 'react';
+import { Plus, Pencil, Trash2, Search, Loader2, CheckSquare, Square } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -31,11 +31,14 @@ import {
 import { PageHeader } from '@/components/shared/PageHeader';
 import { FilterBar } from '@/components/shared/FilterBar';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
+import { LoadingState } from '@/components/shared/LoadingState';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useTasks, useCreateTask, useUpdateTask, useDeleteTask } from '@/lib/queries/tasks';
 import { useProjects } from '@/lib/queries/projects';
 import { Task, CreateTaskDto, UpdateTaskDto } from '@/lib/tauri-api';
 import { toast } from '@/hooks/use-toast';
+import { taskSchema } from '@/lib/validations';
+import { useKeyboardShortcuts } from '@/hooks/use-keyboard-shortcuts';
 
 const statusLabels = {
   todo: 'Do zrobienia',
@@ -90,6 +93,12 @@ const Tasks: React.FC = () => {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [taskToDelete, setTaskToDelete] = useState<string | null>(null);
   const [formData, setFormData] = useState<TaskFormData>(emptyFormData);
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+
+  // Bulk selection
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkDeleteDialogOpen, setBulkDeleteDialogOpen] = useState(false);
+  const [isBulkDeleting, setIsBulkDeleting] = useState(false);
 
   // Filters
   const [searchTerm, setSearchTerm] = useState('');
@@ -155,15 +164,72 @@ const Tasks: React.FC = () => {
     setSheetOpen(true);
   };
 
-  const handleSave = async () => {
-    if (!formData.title.trim()) {
+  // Bulk selection handlers
+  const toggleSelectAll = () => {
+    if (selectedIds.size === filteredTasks.length) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(filteredTasks.map(t => t.id)));
+    }
+  };
+
+  const toggleSelect = (id: string) => {
+    const newSelected = new Set(selectedIds);
+    if (newSelected.has(id)) {
+      newSelected.delete(id);
+    } else {
+      newSelected.add(id);
+    }
+    setSelectedIds(newSelected);
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedIds.size === 0) return;
+
+    setIsBulkDeleting(true);
+    try {
+      const deletePromises = Array.from(selectedIds).map(id =>
+        deleteTask.mutateAsync(id)
+      );
+      await Promise.all(deletePromises);
+
+      toast({
+        title: `Usunięto ${selectedIds.size} zadań`,
+        duration: 2000,
+      });
+      setSelectedIds(new Set());
+    } catch (error) {
       toast({
         title: 'Błąd',
-        description: 'Tytuł jest wymagany',
+        description: 'Nie udało się usunąć niektórych zadań',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsBulkDeleting(false);
+      setBulkDeleteDialogOpen(false);
+    }
+  };
+
+  const handleSave = async () => {
+    // Validate with Zod
+    const result = taskSchema.safeParse(formData);
+    if (!result.success) {
+      const errors: Record<string, string> = {};
+      result.error.errors.forEach((err) => {
+        if (err.path[0]) {
+          errors[err.path[0] as string] = err.message;
+        }
+      });
+      setFormErrors(errors);
+      toast({
+        title: 'Błąd walidacji',
+        description: result.error.errors[0]?.message || 'Sprawdź formularz',
         variant: 'destructive',
       });
       return;
     }
+
+    setFormErrors({});
 
     try {
       if (selectedTask) {
@@ -220,31 +286,63 @@ const Tasks: React.FC = () => {
   const isLoading = tasksLoading || projectsLoading;
   const isSaving = createTask.isPending || updateTask.isPending;
 
+  // Keyboard shortcuts
+  const handleShortcutNewTask = useCallback(() => {
+    handleNewTask();
+  }, []);
+
+  useKeyboardShortcuts([
+    {
+      key: 'n',
+      ctrlKey: true,
+      handler: handleShortcutNewTask,
+      description: 'Nowe zadanie',
+    },
+  ], !sheetOpen && !deleteDialogOpen);
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="Zadania"
         description={`${tasks.length} zadań, ${tasks.filter(t => t.status === 'done').length} ukończonych`}
       >
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button onClick={handleNewTask} className="gap-2">
-              <Plus className="h-4 w-4" />
-              Dodaj zadanie
+        <div className="flex items-center gap-2">
+          {selectedIds.size > 0 && (
+            <Button
+              variant="destructive"
+              onClick={() => setBulkDeleteDialogOpen(true)}
+              className="gap-2"
+              disabled={isBulkDeleting}
+            >
+              {isBulkDeleting ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Trash2 className="h-4 w-4" />
+              )}
+              Usuń ({selectedIds.size})
             </Button>
-          </TooltipTrigger>
-          <TooltipContent>Ctrl+N</TooltipContent>
-        </Tooltip>
+          )}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button onClick={handleNewTask} className="gap-2">
+                <Plus className="h-4 w-4" />
+                Dodaj zadanie
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Ctrl+N</TooltipContent>
+          </Tooltip>
+        </div>
       </PageHeader>
 
       <FilterBar>
-        <div className="flex items-center gap-2 flex-1 min-w-[200px]">
-          <Search className="h-4 w-4 text-muted-foreground" />
+        <div className="flex items-center gap-2 flex-1 min-w-[200px]" role="search">
+          <Search className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
           <Input
             placeholder="Szukaj zadań..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="h-8"
+            aria-label="Szukaj zadań"
           />
         </div>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
@@ -298,25 +396,38 @@ const Tasks: React.FC = () => {
       <Card>
         <CardContent className="p-0">
           {isLoading ? (
-            <div className="flex items-center justify-center py-8">
-              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-            </div>
+            <LoadingState variant="table" count={5} />
           ) : (
-            <Table>
+            <Table aria-label="Lista zadań">
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-[40%]">Tytuł</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Priorytet</TableHead>
-                  <TableHead>Projekt</TableHead>
-                  <TableHead>Termin</TableHead>
-                  <TableHead className="text-right">Akcje</TableHead>
+                  <TableHead className="w-10" scope="col">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-6 w-6"
+                      onClick={toggleSelectAll}
+                      aria-label={selectedIds.size === filteredTasks.length ? 'Odznacz wszystkie' : 'Zaznacz wszystkie'}
+                    >
+                      {selectedIds.size === filteredTasks.length && filteredTasks.length > 0 ? (
+                        <CheckSquare className="h-4 w-4" />
+                      ) : (
+                        <Square className="h-4 w-4" />
+                      )}
+                    </Button>
+                  </TableHead>
+                  <TableHead className="w-[35%]" scope="col">Tytuł</TableHead>
+                  <TableHead scope="col">Status</TableHead>
+                  <TableHead scope="col">Priorytet</TableHead>
+                  <TableHead scope="col">Projekt</TableHead>
+                  <TableHead scope="col">Termin</TableHead>
+                  <TableHead className="text-right" scope="col">Akcje</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredTasks.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                       {tasks.length === 0
                         ? 'Brak zadań. Kliknij "Dodaj zadanie" aby utworzyć pierwsze.'
                         : 'Brak zadań spełniających kryteria'}
@@ -324,7 +435,22 @@ const Tasks: React.FC = () => {
                   </TableRow>
                 ) : (
                   filteredTasks.map((task) => (
-                    <TableRow key={task.id}>
+                    <TableRow key={task.id} className={selectedIds.has(task.id) ? 'bg-muted/50' : ''}>
+                      <TableCell>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-6 w-6"
+                          onClick={() => toggleSelect(task.id)}
+                          aria-label={selectedIds.has(task.id) ? 'Odznacz' : 'Zaznacz'}
+                        >
+                          {selectedIds.has(task.id) ? (
+                            <CheckSquare className="h-4 w-4 text-primary" />
+                          ) : (
+                            <Square className="h-4 w-4" />
+                          )}
+                        </Button>
+                      </TableCell>
                       <TableCell className="font-medium">{task.title}</TableCell>
                       <TableCell>
                         <Badge variant={statusColors[task.status]}>
@@ -343,22 +469,24 @@ const Tasks: React.FC = () => {
                         {formatDate(task.dueDate)}
                       </TableCell>
                       <TableCell className="text-right">
-                        <div className="flex justify-end gap-1">
+                        <div className="flex justify-end gap-1" role="group" aria-label="Akcje zadania">
                           <Button
                             variant="ghost"
                             size="icon"
                             className="h-8 w-8"
                             onClick={() => handleEdit(task)}
+                            aria-label={`Edytuj zadanie: ${task.title}`}
                           >
-                            <Pencil className="h-4 w-4" />
+                            <Pencil className="h-4 w-4" aria-hidden="true" />
                           </Button>
                           <Button
                             variant="ghost"
                             size="icon"
                             className="h-8 w-8 text-destructive"
                             onClick={() => handleDelete(task.id)}
+                            aria-label={`Usuń zadanie: ${task.title}`}
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
                           </Button>
                         </div>
                       </TableCell>
@@ -381,13 +509,19 @@ const Tasks: React.FC = () => {
           </SheetHeader>
           <div className="space-y-4 py-6">
             <div className="space-y-2">
-              <Label htmlFor="task-title">Tytuł</Label>
+              <Label htmlFor="task-title">Tytuł *</Label>
               <Input
                 id="task-title"
                 value={formData.title}
                 onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
                 placeholder="Nazwa zadania"
+                aria-invalid={!!formErrors.title}
+                aria-describedby={formErrors.title ? 'task-title-error' : undefined}
+                className={formErrors.title ? 'border-destructive' : ''}
               />
+              {formErrors.title && (
+                <p id="task-title-error" className="text-sm text-destructive">{formErrors.title}</p>
+              )}
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
@@ -487,6 +621,16 @@ const Tasks: React.FC = () => {
         description="Czy na pewno chcesz usunąć to zadanie? Tej operacji nie można cofnąć."
         confirmLabel="Usuń"
         onConfirm={confirmDelete}
+        variant="destructive"
+      />
+
+      <ConfirmDialog
+        open={bulkDeleteDialogOpen}
+        onOpenChange={setBulkDeleteDialogOpen}
+        title={`Usuń ${selectedIds.size} zadań`}
+        description={`Czy na pewno chcesz usunąć ${selectedIds.size} zaznaczonych zadań? Tej operacji nie można cofnąć.`}
+        confirmLabel={isBulkDeleting ? 'Usuwanie...' : 'Usuń wszystkie'}
+        onConfirm={handleBulkDelete}
         variant="destructive"
       />
     </div>

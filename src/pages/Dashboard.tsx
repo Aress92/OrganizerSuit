@@ -18,7 +18,7 @@ import {
   Clock,
   AlertTriangle,
 } from 'lucide-react';
-import { formatCurrency } from '@/lib/mock-data';
+import { formatCurrency } from '@/lib/utils';
 import { useDashboard } from '@/lib/queries/dashboard';
 import { useDailyPlan } from '@/lib/queries/daily-plan';
 import { useTasks } from '@/lib/queries/tasks';
@@ -127,13 +127,13 @@ const Dashboard: React.FC = () => {
         {/* Finance Summary */}
         <div className="space-y-4">
           {isDashboardLoading ? (
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
               {[...Array(3)].map((_, i) => (
-                <Skeleton key={i} className="h-24 w-full" />
+                <Skeleton key={i} className="h-20 sm:h-24 w-full" />
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
               <StatCard
                 title="Przychody"
                 value={formatCurrency(monthlyIncome)}
