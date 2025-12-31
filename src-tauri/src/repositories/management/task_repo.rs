@@ -10,7 +10,7 @@ pub fn list_tasks(filters: TaskFilters) -> AppResult<Vec<Task>> {
     let conn = get_connection()?;
 
     let mut sql = String::from(
-        "SELECT id, project_id, title, status, priority, due_date,
+        "SELECT id, project_id, title, status, priority, due_date, reminder_at,
                 description, created_at, updated_at
          FROM tasks WHERE 1=1",
     );
@@ -61,9 +61,10 @@ pub fn list_tasks(filters: TaskFilters) -> AppResult<Vec<Task>> {
             status: TaskStatus::from_str(&row.get::<_, String>(3)?),
             priority: Priority::from_str(&row.get::<_, String>(4)?),
             due_date: row.get(5)?,
-            description: row.get(6)?,
-            created_at: row.get(7)?,
-            updated_at: row.get(8)?,
+            reminder_at: row.get(6)?,
+            description: row.get(7)?,
+            created_at: row.get(8)?,
+            updated_at: row.get(9)?,
         })
     })?;
 
@@ -76,7 +77,7 @@ pub fn get_task_by_id(id: &str) -> AppResult<Option<Task>> {
     let conn = get_connection()?;
 
     let mut stmt = conn.prepare(
-        "SELECT id, project_id, title, status, priority, due_date,
+        "SELECT id, project_id, title, status, priority, due_date, reminder_at,
                 description, created_at, updated_at
          FROM tasks WHERE id = ?1",
     )?;
@@ -89,9 +90,10 @@ pub fn get_task_by_id(id: &str) -> AppResult<Option<Task>> {
             status: TaskStatus::from_str(&row.get::<_, String>(3)?),
             priority: Priority::from_str(&row.get::<_, String>(4)?),
             due_date: row.get(5)?,
-            description: row.get(6)?,
-            created_at: row.get(7)?,
-            updated_at: row.get(8)?,
+            reminder_at: row.get(6)?,
+            description: row.get(7)?,
+            created_at: row.get(8)?,
+            updated_at: row.get(9)?,
         })
     });
 
@@ -115,8 +117,8 @@ pub fn create_task(dto: CreateTaskDto) -> AppResult<Task> {
     let priority = dto.priority.unwrap_or(Priority::Medium);
 
     conn.execute(
-        "INSERT INTO tasks (id, project_id, title, status, priority, due_date, description, created_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+        "INSERT INTO tasks (id, project_id, title, status, priority, due_date, reminder_at, description, created_at, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
         params![
             &id,
             &dto.project_id,
@@ -124,6 +126,7 @@ pub fn create_task(dto: CreateTaskDto) -> AppResult<Task> {
             status.as_str(),
             priority.as_str(),
             &dto.due_date,
+            &dto.reminder_at,
             &dto.description,
             &now,
             &now
@@ -171,6 +174,11 @@ pub fn update_task(id: &str, dto: UpdateTaskDto) -> AppResult<Task> {
     if let Some(ref due_date) = dto.due_date {
         updates.push("due_date = ?".to_string());
         params_vec.push(Box::new(due_date.clone()));
+    }
+
+    if let Some(ref reminder_at) = dto.reminder_at {
+        updates.push("reminder_at = ?".to_string());
+        params_vec.push(Box::new(reminder_at.clone()));
     }
 
     if let Some(ref description) = dto.description {

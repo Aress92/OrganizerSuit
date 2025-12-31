@@ -6,7 +6,6 @@ pub mod repositories;
 pub mod services;
 
 use commands::{finance, management, shared};
-use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -22,16 +21,19 @@ pub fn run() {
                 .level(log::LevelFilter::Info)
                 .build(),
         )
-        .setup(|app| {
-            let app_data_dir = app
-                .path()
-                .app_data_dir()
-                .expect("Failed to get app data directory");
+        .setup(|_app| {
+            // Get the directory where the executable is located
+            let exe_path = std::env::current_exe()
+                .expect("Failed to get executable path");
+            let app_dir = exe_path
+                .parent()
+                .expect("Failed to get executable directory")
+                .to_path_buf();
 
-            log::info!("App data directory: {:?}", app_data_dir);
+            log::info!("App directory (database location): {:?}", app_dir);
 
             // Initialize database pool
-            db::init_pool(app_data_dir)?;
+            db::init_pool(app_dir)?;
 
             // Run migrations
             db::migrations::run_migrations()?;

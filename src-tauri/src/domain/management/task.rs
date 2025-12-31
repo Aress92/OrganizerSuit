@@ -9,6 +9,7 @@ pub struct Task {
     pub status: TaskStatus,
     pub priority: Priority,
     pub due_date: Option<String>,
+    pub reminder_at: Option<String>,
     pub description: Option<String>,
     pub created_at: String,
     pub updated_at: String,
@@ -74,6 +75,7 @@ pub struct CreateTaskDto {
     pub status: Option<TaskStatus>,
     pub priority: Option<Priority>,
     pub due_date: Option<String>,
+    pub reminder_at: Option<String>,
     pub description: Option<String>,
 }
 
@@ -85,6 +87,7 @@ pub struct UpdateTaskDto {
     pub status: Option<TaskStatus>,
     pub priority: Option<Priority>,
     pub due_date: Option<String>,
+    pub reminder_at: Option<String>,
     pub description: Option<String>,
 }
 

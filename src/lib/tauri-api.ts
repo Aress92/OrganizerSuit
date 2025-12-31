@@ -10,6 +10,7 @@ export interface Task {
   status: 'todo' | 'in_progress' | 'done';
   priority: 'low' | 'medium' | 'high';
   dueDate: string | null;
+  reminderAt: string | null;
   description: string | null;
   createdAt: string;
   updatedAt: string;
@@ -21,6 +22,7 @@ export interface CreateTaskDto {
   status?: 'todo' | 'in_progress' | 'done';
   priority?: 'low' | 'medium' | 'high';
   dueDate?: string;
+  reminderAt?: string;
   description?: string;
 }
 
@@ -30,6 +32,7 @@ export interface UpdateTaskDto {
   status?: 'todo' | 'in_progress' | 'done';
   priority?: 'low' | 'medium' | 'high';
   dueDate?: string;
+  reminderAt?: string;
   description?: string;
 }
 
