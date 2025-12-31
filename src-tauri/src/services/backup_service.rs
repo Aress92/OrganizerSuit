@@ -1,10 +1,14 @@
 use crate::db::pool::get_db_path;
 use crate::error::{AppError, AppResult};
+use crate::repositories::settings;
 use serde::Serialize;
+use serde_json::Value;
 use std::fs::File;
 use std::io::{Read, Write};
 use std::path::PathBuf;
 use zip::write::SimpleFileOptions;
+
+const SETTING_LAST_BACKUP: &str = "last_backup";
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -65,11 +69,17 @@ pub fn create_backup(output_path: Option<String>) -> AppResult<BackupInfo> {
     zip.finish()?;
 
     let metadata = std::fs::metadata(&backup_path)?;
+    let timestamp = chrono::Utc::now().to_rfc3339();
+
+    // Save last backup timestamp to settings
+    if let Err(e) = settings::set_setting(SETTING_LAST_BACKUP, Value::String(timestamp.clone())) {
+        log::warn!("Failed to save last backup timestamp: {}", e);
+    }
 
     Ok(BackupInfo {
         file_path: backup_path.to_string_lossy().to_string(),
         size: metadata.len(),
-        timestamp: chrono::Utc::now().to_rfc3339(),
+        timestamp,
     })
 }
 
@@ -121,10 +131,16 @@ pub fn get_app_info() -> AppResult<AppInfo> {
     let db_path = get_db_path().ok_or(AppError::Internal("DB path not set".into()))?;
     let metadata = std::fs::metadata(&db_path)?;
 
+    // Read last backup timestamp from settings
+    let last_backup = settings::get_setting(SETTING_LAST_BACKUP)
+        .ok()
+        .flatten()
+        .and_then(|v| v.as_str().map(String::from));
+
     Ok(AppInfo {
         version: env!("CARGO_PKG_VERSION").to_string(),
         db_path: db_path.to_string_lossy().to_string(),
         db_size: metadata.len(),
-        last_backup: None, // TODO: Read from settings
+        last_backup,
     })
 }
