@@ -55,9 +55,14 @@ const Budgets: React.FC = () => {
     year: selectedYear,
   });
   const { data: categories = [], isLoading: categoriesLoading } = useCategories();
+  // Convert month/year to date range for filtering
+  const dateFrom = `${selectedYear}-${String(selectedMonth).padStart(2, '0')}-01`;
+  const lastDay = new Date(selectedYear, selectedMonth, 0).getDate();
+  const dateTo = `${selectedYear}-${String(selectedMonth).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+
   const { data: transactions = [], isLoading: transactionsLoading } = useTransactions({
-    month: selectedMonth,
-    year: selectedYear,
+    dateFrom,
+    dateTo,
   });
   const createBudget = useCreateBudget();
   const deleteBudget = useDeleteBudget();

@@ -13,8 +13,6 @@ pub fn run() {
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
-        // Updater plugin disabled - enable after generating keys with generate-keys.ps1
-        // .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .plugin(
             tauri_plugin_log::Builder::new()
@@ -98,6 +96,8 @@ pub fn run() {
             shared::shared_restore_database,
             // Shared - App Info
             shared::shared_get_app_info,
+            // Shared - Database Management
+            shared::shared_clear_database,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

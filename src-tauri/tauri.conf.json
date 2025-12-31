@@ -52,11 +52,7 @@
         "installerIcon": "icons/icon.ico",
         "headerImage": null,
         "sidebarImage": null,
-        "installMode": "currentUser",
-        "installerHooks": "nsis-hooks.nsh",
-        "customLanguageFiles": {
-          "Polish": "nsis/Polish.nsh"
-        }
+        "installMode": "currentUser"
       },
       "wix": null
     }

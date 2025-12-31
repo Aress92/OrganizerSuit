@@ -426,6 +426,10 @@ export const api = {
   // ============ APP INFO ============
   getAppInfo: (): Promise<AppInfo> =>
     invoke('shared_get_app_info'),
+
+  // ============ DATABASE MANAGEMENT ============
+  clearDatabase: (): Promise<void> =>
+    invoke('shared_clear_database'),
 };
 
 export default api;

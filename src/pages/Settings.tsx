@@ -13,9 +13,10 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { useTheme } from '@/contexts/ThemeContext';
 import { toast } from '@/hooks/use-toast';
-import { Moon, Sun, Database, Info, Loader2 } from 'lucide-react';
+import { Moon, Sun, Database, Info, Loader2, Trash2 } from 'lucide-react';
 import { api, AppInfo } from '@/lib/tauri-api';
 
 interface UserSettings {
@@ -38,6 +39,8 @@ const Settings: React.FC = () => {
   const [settings, setSettings] = useState<UserSettings>(defaultSettings);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [clearDbDialogOpen, setClearDbDialogOpen] = useState(false);
+  const [isClearing, setIsClearing] = useState(false);
 
   // Load app info and settings on mount
   useEffect(() => {
@@ -99,6 +102,31 @@ const Settings: React.FC = () => {
       });
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleClearDatabase = async () => {
+    setIsClearing(true);
+    try {
+      await api.clearDatabase();
+      toast({
+        title: 'Baza danych wyczyszczona',
+        description: 'Wszystkie dane zostały usunięte',
+        duration: 3000,
+      });
+      // Refresh app info
+      const info = await api.getAppInfo();
+      setAppInfo(info);
+    } catch (error) {
+      console.error('Failed to clear database:', error);
+      toast({
+        title: 'Błąd',
+        description: 'Nie udało się wyczyścić bazy danych',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsClearing(false);
+      setClearDbDialogOpen(false);
     }
   };
 
@@ -274,6 +302,30 @@ const Settings: React.FC = () => {
                     />
                   </div>
                 </div>
+
+                <div className="pt-4 border-t">
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-0.5">
+                      <Label className="text-destructive">Wyczyść bazę danych</Label>
+                      <p className="text-sm text-muted-foreground">
+                        Usuń wszystkie dane (zadania, projekty, transakcje, kategorie)
+                      </p>
+                    </div>
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      onClick={() => setClearDbDialogOpen(true)}
+                      disabled={isClearing}
+                    >
+                      {isClearing ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      ) : (
+                        <Trash2 className="mr-2 h-4 w-4" />
+                      )}
+                      Wyczyść
+                    </Button>
+                  </div>
+                </div>
               </>
             )}
           </CardContent>
@@ -304,12 +356,22 @@ const Settings: React.FC = () => {
                 Wszystkie dane są przechowywane lokalnie na Twoim komputerze.
               </p>
               <p className="text-xs text-muted-foreground mt-2">
-                © 2024 Zarządca Suite. Wszystkie prawa zastrzeżone.
+                © 2025 Zarządca Suite. Wszystkie prawa zastrzeżone.
               </p>
             </div>
           </div>
         </CardContent>
       </Card>
+
+      <ConfirmDialog
+        open={clearDbDialogOpen}
+        onOpenChange={setClearDbDialogOpen}
+        title="Wyczyść bazę danych"
+        description="Czy na pewno chcesz usunąć wszystkie dane? Ta operacja jest nieodwracalna. Zalecamy wykonanie kopii zapasowej przed kontynuowaniem."
+        confirmLabel="Wyczyść wszystko"
+        onConfirm={handleClearDatabase}
+        variant="destructive"
+      />
     </div>
   );
 };

@@ -38,3 +38,10 @@ pub fn shared_restore_database(backup_path: String) -> AppResult<()> {
 pub fn shared_get_app_info() -> AppResult<AppInfo> {
     backup_service::get_app_info()
 }
+
+// ============ DATABASE MANAGEMENT ============
+
+#[tauri::command]
+pub fn shared_clear_database() -> AppResult<()> {
+    backup_service::clear_database()
+}

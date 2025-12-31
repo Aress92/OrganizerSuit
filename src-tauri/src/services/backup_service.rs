@@ -144,3 +144,30 @@ pub fn get_app_info() -> AppResult<AppInfo> {
         last_backup,
     })
 }
+
+/// Clear all user data from database while keeping the schema intact
+pub fn clear_database() -> AppResult<()> {
+    use crate::db::get_connection;
+
+    let conn = get_connection()?;
+
+    // Clear all user data tables (order matters due to foreign keys)
+    // Finance tables
+    conn.execute("DELETE FROM transactions", [])?;
+    conn.execute("DELETE FROM budgets", [])?;
+    conn.execute("DELETE FROM categories", [])?;
+
+    // Management tables
+    conn.execute("DELETE FROM daily_plan_items", [])?;
+    conn.execute("DELETE FROM daily_plans", [])?;
+    conn.execute("DELETE FROM tasks", [])?;
+    conn.execute("DELETE FROM projects", [])?;
+    conn.execute("DELETE FROM notes", [])?;
+
+    // Clear settings except system ones
+    conn.execute("DELETE FROM settings WHERE key NOT LIKE 'system_%'", [])?;
+
+    log::info!("Database cleared successfully");
+
+    Ok(())
+}
