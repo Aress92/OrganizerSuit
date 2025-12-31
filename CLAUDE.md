@@ -14,6 +14,11 @@ npm run dev          # Start dev server on port 1420
 npm run build        # Production build
 npm run lint         # Run ESLint
 
+# Testing
+npm run test         # Run tests in watch mode
+npm run test:run     # Run tests once
+npm run test:coverage # Run tests with coverage report
+
 # Tauri (Desktop App)
 npm run tauri:dev    # Start Tauri dev mode (frontend + backend)
 npm run tauri:build  # Build desktop installer
@@ -44,9 +49,10 @@ cargo clippy         # Lint Rust code
 │   ├── lib/
 │   │   ├── tauri-api.ts     # Tauri invoke wrapper + types
 │   │   ├── queries/         # React Query hooks
-│   │   ├── mock-data.ts     # Dev placeholder data
+│   │   ├── validations.ts   # Zod form schemas
 │   │   └── utils.ts         # Helpers
-│   └── contexts/            # ThemeContext
+│   ├── contexts/            # ThemeContext
+│   └── test/                # Test setup and mocks
 │
 └── src-tauri/                # Rust Backend
     ├── src/
@@ -111,7 +117,7 @@ Migrations in `src-tauri/migrations/` run automatically on startup.
 
 ## Current Status
 
-- Backend: Fully implemented (all commands working)
-- Frontend API layer: Complete (`tauri-api.ts`, React Query hooks)
-- Pages: Use mock data, need migration to use real API hooks
-- To integrate a page with backend: replace `useState(mockData)` with `useQuery` hooks
+- Backend: Fully implemented (all 40+ Tauri commands working)
+- Frontend: All 11 pages integrated with real API via React Query hooks
+- Testing: Vitest configured with 67+ tests, Tauri API mocks in `src/test/`
+- CI/CD: GitHub Actions workflow (`.github/workflows/ci.yml`) for lint, test, build
