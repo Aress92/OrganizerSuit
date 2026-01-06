@@ -1,5 +1,5 @@
 {
-  "name": "zarzadca-suite",
+  "name": "organizer-suit",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -13,7 +13,7 @@
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",
     "tauri": "tauri",
-    "tauri:dev": "tauri dev",
+    "tauri:dev": "tauri dev --watch",
     "tauri:build": "tauri build"
   },
   "dependencies": {

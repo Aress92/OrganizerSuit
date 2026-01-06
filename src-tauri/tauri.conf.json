@@ -1,18 +1,18 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "Zarzadca Suite",
+  "productName": "OrganizerSuit",
   "version": "0.1.0",
-  "identifier": "com.zarzadca.suite",
+  "identifier": "com.organizersuit.app",
   "build": {
     "frontendDist": "../dist",
-    "devUrl": "http://localhost:1420",
+    "devUrl": "http://127.0.0.1:1420",
     "beforeDevCommand": "npm run dev",
     "beforeBuildCommand": "npm run build"
   },
   "app": {
     "windows": [
       {
-        "title": "Zarządca Suite",
+        "title": "OrganizerSuit",
         "width": 1200,
         "height": 800,
         "minWidth": 800,
@@ -37,11 +37,11 @@
       "icons/icon.ico"
     ],
     "resources": [],
-    "copyright": "Copyright 2024 Zarządca Suite",
+    "copyright": "Copyright 2024 OrganizerSuit",
     "category": "Productivity",
     "shortDescription": "Task Management & Home Finance",
-    "longDescription": "Zarządca Suite - offline-first desktop application combining task/project management with personal finance tracking.",
-    "publisher": "Zarzadca Suite",
+    "longDescription": "OrganizerSuit - offline-first desktop application combining task/project management with personal finance tracking.",
+    "publisher": "OrganizerSuit",
     "windows": {
       "certificateThumbprint": null,
       "digestAlgorithm": "sha256",

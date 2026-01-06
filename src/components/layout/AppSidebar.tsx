@@ -90,7 +90,7 @@ export const AppSidebar: React.FC = () => {
           </div>
           {!isCollapsed && (
             <div className="flex flex-col">
-              <span className="text-sm font-semibold text-sidebar-foreground">Zarządca Suite</span>
+              <span className="text-sm font-semibold text-sidebar-foreground">OrganizerSuit</span>
               <span className="text-xs text-muted-foreground">v1.0.0</span>
             </div>
           )}
@@ -162,7 +162,7 @@ export const AppSidebar: React.FC = () => {
       <SidebarFooter className="border-t border-sidebar-border p-4">
         {!isCollapsed && (
           <div className="text-xs text-muted-foreground">
-            © 2024 Zarządca Suite
+            © 2024 OrganizerSuit
           </div>
         )}
       </SidebarFooter>

@@ -349,14 +349,14 @@ const Settings: React.FC = () => {
             </div>
             <div>
               <h3 className="font-medium mb-1">
-                Zarządca Suite {appInfo?.version || ''}
+                OrganizerSuit {appInfo?.version || ''}
               </h3>
               <p className="text-sm text-muted-foreground">
                 Aplikacja do zarządzania zadaniami i finansami osobistymi.
                 Wszystkie dane są przechowywane lokalnie na Twoim komputerze.
               </p>
               <p className="text-xs text-muted-foreground mt-2">
-                © 2025 Zarządca Suite. Wszystkie prawa zastrzeżone.
+                © 2025 OrganizerSuit. Wszystkie prawa zastrzeżone.
               </p>
             </div>
           </div>

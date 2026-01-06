@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**Zarządca Suite** is an offline-first desktop application combining task/project management with personal finance tracking. Built with React + TypeScript frontend and Tauri/Rust backend with SQLite database.
+**OrganizerSuit** is an offline-first desktop application combining task/project management with personal finance tracking. Built with React + TypeScript frontend and Tauri/Rust backend with SQLite database.
 
 ## Commands
 
@@ -107,7 +107,7 @@ Scopes: `finance`, `management`, `shared`, `db`, `tauri`, `ui`
 
 ## Database Schema
 
-SQLite database at `%APPDATA%/com.zarzadca.suite/ZarzadcaSuite.db`
+SQLite database at `%APPDATA%/com.organizersuit.app/OrganizerSuit.db`
 
 **Management tables**: `projects`, `tasks`, `daily_plans`, `daily_plan_items`, `notes`
 **Finance tables**: `categories`, `transactions`, `budgets`

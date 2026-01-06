@@ -7,9 +7,13 @@ import { componentTagger } from "lovable-tagger";
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
   server: {
-    host: "::",
+    host: "127.0.0.1",
     port: 1420,
     strictPort: true,
+    watch: {
+      usePolling: true,
+      interval: 100,
+    },
   },
   clearScreen: false,
   envPrefix: ["VITE_", "TAURI_"],
