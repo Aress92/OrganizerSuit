@@ -110,7 +110,7 @@ const Categories: React.FC = () => {
           title: t('toast.deleted'),
           duration: 2000,
         });
-      } catch (error) {
+      } catch {
         toast({
           title: tCommon('errors.generic'),
           description: t('toast.deleteFailed'),
@@ -130,7 +130,7 @@ const Categories: React.FC = () => {
         title: t('toast.statusUpdated'),
         duration: 2000,
       });
-    } catch (error) {
+    } catch {
       toast({
         title: tCommon('errors.generic'),
         description: t('toast.statusFailed'),
@@ -170,7 +170,7 @@ const Categories: React.FC = () => {
       }
       setDialogOpen(false);
       setEditingCategory(null);
-    } catch (error) {
+    } catch {
       toast({
         title: tCommon('errors.generic'),
         description: t('toast.createFailed'),

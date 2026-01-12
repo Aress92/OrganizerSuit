@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { emit } from '@tauri-apps/api/event';
-import { api, Task, CreateTaskDto, UpdateTaskDto, TaskFilters } from '../tauri-api';
+import { api, CreateTaskDto, UpdateTaskDto, TaskFilters } from '../tauri-api';
 
 // Event name for cross-window task sync
 export const TASKS_CHANGED_EVENT = 'tasks-changed';

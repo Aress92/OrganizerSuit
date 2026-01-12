@@ -71,7 +71,7 @@ const Transactions: React.FC = () => {
   const [transactionToDelete, setTransactionToDelete] = useState<string | null>(null);
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
   const [formData, setFormData] = useState<TransactionFormData>(emptyFormData);
-  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+  const [_formErrors, setFormErrors] = useState<Record<string, string>>({});
 
   // Bulk selection
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -108,7 +108,7 @@ const Transactions: React.FC = () => {
           title: t('toast.deleted'),
           duration: 2000,
         });
-      } catch (error) {
+      } catch {
         toast({
           title: tCommon('errors.generic'),
           description: t('toast.deleteFailed'),
@@ -172,7 +172,7 @@ const Transactions: React.FC = () => {
         duration: 2000,
       });
       setSelectedIds(new Set());
-    } catch (error) {
+    } catch {
       toast({
         title: tCommon('errors.generic'),
         description: t('toast.bulkDeleteFailed'),
@@ -229,7 +229,7 @@ const Transactions: React.FC = () => {
         toast({ title: t('toast.created'), duration: 2000 });
       }
       setDialogOpen(false);
-    } catch (error) {
+    } catch {
       toast({
         title: tCommon('errors.generic'),
         description: t('toast.updateFailed'),

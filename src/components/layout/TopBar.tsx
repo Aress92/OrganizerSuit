@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Window } from '@tauri-apps/api/window';
-import { Search, Plus, Moon, Sun, HelpCircle, Wifi, WifiOff, ListTodo } from 'lucide-react';
+import { Search, Plus, Moon, Sun, HelpCircle, Wifi, ListTodo } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -28,7 +28,7 @@ export const TopBar: React.FC = () => {
   const { t } = useTranslation('common');
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
-  const [searchOpen, setSearchOpen] = useState(false);
+  const [_searchOpen, setSearchOpen] = useState(false);
 
   const shortcuts = useMemo(() => [
     { key: 'Ctrl + K', action: t('shortcuts.globalSearch') },

@@ -165,7 +165,7 @@ const Tasks: React.FC = () => {
           title: t('toast.deleted'),
           duration: 2000,
         });
-      } catch (error) {
+      } catch {
         toast({
           title: tCommon('errors.generic'),
           description: t('toast.deleteFailed'),
@@ -217,7 +217,7 @@ const Tasks: React.FC = () => {
         duration: 2000,
       });
       setSelectedIds(new Set());
-    } catch (error) {
+    } catch {
       toast({
         title: tCommon('errors.generic'),
         description: t('toast.deleteFailed'),
@@ -275,7 +275,7 @@ const Tasks: React.FC = () => {
         toast({ title: t('toast.created'), duration: 2000 });
       }
       setSheetOpen(false);
-    } catch (error) {
+    } catch {
       toast({
         title: tCommon('errors.generic'),
         description: t('toast.updateFailed'),

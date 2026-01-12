@@ -186,7 +186,7 @@ const DayPlan: React.FC = () => {
         title: t('toast.planSaved'),
         duration: 2000,
       });
-    } catch (error) {
+    } catch {
       toast({
         title: tCommon('errors.generic'),
         description: t('toast.saveFailed'),

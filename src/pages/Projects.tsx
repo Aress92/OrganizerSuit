@@ -76,7 +76,7 @@ const Projects: React.FC = () => {
       });
       setDialogOpen(false);
       setFormData(emptyFormData);
-    } catch (error) {
+    } catch {
       toast({
         title: tCommon('errors.generic'),
         description: t('toast.createFailed'),

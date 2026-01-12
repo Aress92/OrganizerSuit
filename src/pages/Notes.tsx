@@ -118,7 +118,7 @@ const Notes: React.FC = () => {
       setDialogOpen(false);
       setSelectedNote(newNote);
       setEditedContent(newNote.body);
-    } catch (error) {
+    } catch {
       toast({
         title: tCommon('errors.generic'),
         description: t('toast.createFailed'),
@@ -140,7 +140,7 @@ const Notes: React.FC = () => {
         title: t('toast.updated'),
         duration: 2000,
       });
-    } catch (error) {
+    } catch {
       toast({
         title: tCommon('errors.generic'),
         description: t('toast.updateFailed'),
@@ -166,7 +166,7 @@ const Notes: React.FC = () => {
       });
       setSelectedNote(null);
       setEditedContent('');
-    } catch (error) {
+    } catch {
       toast({
         title: tCommon('errors.generic'),
         description: t('toast.deleteFailed'),

@@ -143,7 +143,7 @@ const Budgets: React.FC = () => {
         duration: 2000,
       });
       setDialogOpen(false);
-    } catch (error) {
+    } catch {
       toast({
         title: tCommon('errors.generic'),
         description: t('toast.createFailed'),
@@ -165,7 +165,7 @@ const Budgets: React.FC = () => {
           title: t('toast.deleted'),
           duration: 2000,
         });
-      } catch (error) {
+      } catch {
         toast({
           title: tCommon('errors.generic'),
           description: t('toast.deleteFailed'),
