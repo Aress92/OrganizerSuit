@@ -1,4 +1,6 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
+import { listen } from '@tauri-apps/api/event';
+import { useQueryClient } from '@tanstack/react-query';
 import { Plus, Pencil, Trash2, Search, Loader2, CheckSquare, Square } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -33,7 +35,7 @@ import { FilterBar } from '@/components/shared/FilterBar';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { LoadingState } from '@/components/shared/LoadingState';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { useTasks, useCreateTask, useUpdateTask, useDeleteTask } from '@/lib/queries/tasks';
+import { useTasks, useCreateTask, useUpdateTask, useDeleteTask, taskKeys, TASKS_CHANGED_EVENT } from '@/lib/queries/tasks';
 import { useProjects } from '@/lib/queries/projects';
 import { Task, CreateTaskDto, UpdateTaskDto } from '@/lib/tauri-api';
 import { toast } from '@/hooks/use-toast';
@@ -53,9 +55,9 @@ const priorityLabels = {
 };
 
 const statusColors = {
-  todo: 'secondary',
-  in_progress: 'default',
-  done: 'outline',
+  todo: 'destructive',
+  in_progress: 'warning',
+  done: 'success',
 } as const;
 
 const priorityColors = {
@@ -108,11 +110,23 @@ const Tasks: React.FC = () => {
   const [dueDateFilter, setDueDateFilter] = useState<string>('all');
 
   // React Query hooks
+  const queryClient = useQueryClient();
   const { data: tasks = [], isLoading: tasksLoading } = useTasks();
   const { data: projects = [], isLoading: projectsLoading } = useProjects();
   const createTask = useCreateTask();
   const updateTask = useUpdateTask();
   const deleteTask = useDeleteTask();
+
+  // Listen for task changes from widget window
+  useEffect(() => {
+    const unlisten = listen(TASKS_CHANGED_EVENT, () => {
+      queryClient.invalidateQueries({ queryKey: taskKeys.lists() });
+    });
+
+    return () => {
+      unlisten.then(fn => fn());
+    };
+  }, [queryClient]);
 
   const getProjectName = (projectId?: string | null) => {
     if (!projectId) return '—';

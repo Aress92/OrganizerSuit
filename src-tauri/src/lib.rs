@@ -6,6 +6,9 @@ pub mod repositories;
 pub mod services;
 
 use commands::{finance, management, shared};
+use tauri::menu::{Menu, MenuItem};
+use tauri::tray::TrayIconBuilder;
+use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -19,7 +22,55 @@ pub fn run() {
                 .level(log::LevelFilter::Info)
                 .build(),
         )
-        .setup(|_app| {
+        .setup(|app| {
+            // Create system tray menu
+            let show_main = MenuItem::with_id(app, "show_main", "Pokaż aplikację", true, None::<&str>)?;
+            let toggle_widget = MenuItem::with_id(app, "toggle_widget", "Pokaż/Ukryj widget", true, None::<&str>)?;
+            let quit = MenuItem::with_id(app, "quit", "Zamknij", true, None::<&str>)?;
+
+            let menu = Menu::with_items(app, &[&show_main, &toggle_widget, &quit])?;
+
+            // Build tray icon
+            let _tray = TrayIconBuilder::new()
+                .menu(&menu)
+                .show_menu_on_left_click(false)
+                .on_menu_event(|app, event| match event.id.as_ref() {
+                    "show_main" => {
+                        if let Some(window) = app.get_webview_window("main") {
+                            let _ = window.show();
+                            let _ = window.set_focus();
+                        }
+                    }
+                    "toggle_widget" => {
+                        if let Some(window) = app.get_webview_window("widget") {
+                            if window.is_visible().unwrap_or(false) {
+                                let _ = window.hide();
+                            } else {
+                                let _ = window.show();
+                                let _ = window.set_focus();
+                            }
+                        }
+                    }
+                    "quit" => {
+                        app.exit(0);
+                    }
+                    _ => {}
+                })
+                .on_tray_icon_event(|tray, event| {
+                    if let tauri::tray::TrayIconEvent::Click {
+                        button: tauri::tray::MouseButton::Left,
+                        button_state: tauri::tray::MouseButtonState::Up,
+                        ..
+                    } = event
+                    {
+                        let app = tray.app_handle();
+                        if let Some(window) = app.get_webview_window("main") {
+                            let _ = window.show();
+                            let _ = window.set_focus();
+                        }
+                    }
+                })
+                .build(app)?;
             // Get the directory where the executable is located
             let exe_path = std::env::current_exe()
                 .expect("Failed to get executable path");
@@ -99,6 +150,22 @@ pub fn run() {
             // Shared - Database Management
             shared::shared_clear_database,
         ])
+        .on_window_event(|window, event| {
+            // Hide main window to tray instead of closing
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                if window.label() == "main" {
+                    let _ = window.hide();
+                    api.prevent_close();
+
+                    // Show widget if it's hidden
+                    if let Some(widget) = window.app_handle().get_webview_window("widget") {
+                        if !widget.is_visible().unwrap_or(true) {
+                            let _ = widget.show();
+                        }
+                    }
+                }
+            }
+        })
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

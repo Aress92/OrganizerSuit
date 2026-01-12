@@ -12,6 +12,7 @@
   "app": {
     "windows": [
       {
+        "label": "main",
         "title": "OrganizerSuit",
         "width": 1200,
         "height": 800,
@@ -20,8 +21,29 @@
         "resizable": true,
         "fullscreen": false,
         "center": true
+      },
+      {
+        "label": "widget",
+        "title": "Zadania",
+        "url": "/widget",
+        "width": 380,
+        "height": 500,
+        "minWidth": 320,
+        "minHeight": 400,
+        "resizable": true,
+        "alwaysOnTop": true,
+        "decorations": false,
+        "transparent": false,
+        "skipTaskbar": false,
+        "visible": true,
+        "x": 50,
+        "y": 50
       }
     ],
+    "trayIcon": {
+      "iconPath": "icons/icon.ico",
+      "iconAsTemplate": false
+    },
     "security": {
       "csp": null
     }

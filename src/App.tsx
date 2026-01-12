@@ -22,6 +22,7 @@ const Reports = lazy(() => import("./pages/Reports"));
 const ImportExport = lazy(() => import("./pages/ImportExport"));
 const Settings = lazy(() => import("./pages/Settings"));
 const NotFound = lazy(() => import("./pages/NotFound"));
+const TasksWidget = lazy(() => import("./pages/TasksWidget"));
 
 // Page loading fallback
 const PageLoader = () => (
@@ -50,6 +51,9 @@ const App = () => (
         <BrowserRouter>
           <Suspense fallback={<PageLoader />}>
             <Routes>
+              {/* Widget window - standalone without layout */}
+              <Route path="/widget" element={<TasksWidget />} />
+
               <Route element={<AppLayout />}>
                 <Route path="/" element={<Dashboard />} />
                 <Route path="/day-plan" element={<DayPlan />} />

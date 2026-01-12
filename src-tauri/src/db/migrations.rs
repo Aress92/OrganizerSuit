@@ -7,6 +7,7 @@ const MIGRATIONS: &[(&str, &str)] = &[
     ("0002_init_finance", include_str!("../../migrations/0002_init_finance.sql")),
     ("0003_init_shared", include_str!("../../migrations/0003_init_shared.sql")),
     ("0004_seed_categories", include_str!("../../migrations/0004_seed_categories.sql")),
+    ("0005_add_reminder_at", include_str!("../../migrations/0005_add_reminder_at.sql")),
 ];
 
 pub fn run_migrations() -> AppResult<()> {

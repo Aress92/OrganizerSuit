@@ -1,4 +1,6 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useEffect } from 'react';
+import { listen } from '@tauri-apps/api/event';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -17,11 +19,14 @@ import {
   Circle,
   Clock,
   AlertTriangle,
+  ListTodo,
+  Loader2,
 } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils';
+import { toast } from '@/hooks/use-toast';
 import { useDashboard } from '@/lib/queries/dashboard';
 import { useDailyPlan } from '@/lib/queries/daily-plan';
-import { useTasks } from '@/lib/queries/tasks';
+import { useTasks, useUpdateTask, taskKeys, TASKS_CHANGED_EVENT } from '@/lib/queries/tasks';
 
 const Dashboard: React.FC = () => {
   // Get current date info
@@ -35,12 +40,66 @@ const Dashboard: React.FC = () => {
   }, []);
 
   // Fetch real data from API
+  const queryClient = useQueryClient();
   const { data: dashboardData, isLoading: isDashboardLoading } = useDashboard(
     today.month,
     today.year
   );
   const { data: dailyPlan, isLoading: isDailyPlanLoading } = useDailyPlan(today.dateString);
   const { data: tasks, isLoading: isTasksLoading } = useTasks();
+  const updateTask = useUpdateTask();
+
+  // Listen for task changes from widget window
+  useEffect(() => {
+    const unlisten = listen(TASKS_CHANGED_EVENT, () => {
+      queryClient.invalidateQueries({ queryKey: taskKeys.lists() });
+    });
+
+    return () => {
+      unlisten.then(fn => fn());
+    };
+  }, [queryClient]);
+
+  // Process tasks to do (not done, sorted by priority and due date)
+  const todoTasks = useMemo(() => {
+    if (!tasks) return [];
+    const priorityOrder = { high: 0, medium: 1, low: 2 };
+    return tasks
+      .filter(t => t.status !== 'done')
+      .sort((a, b) => {
+        // First by priority (high -> medium -> low)
+        const priorityDiff = priorityOrder[a.priority] - priorityOrder[b.priority];
+        if (priorityDiff !== 0) return priorityDiff;
+        // Then by due date (tasks with due date first)
+        if (a.dueDate && !b.dueDate) return -1;
+        if (!a.dueDate && b.dueDate) return 1;
+        if (a.dueDate && b.dueDate) {
+          return new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime();
+        }
+        return 0;
+      })
+      .slice(0, 8);
+  }, [tasks]);
+
+  // Handler for marking task as done
+  const handleMarkTaskDone = async (taskId: string) => {
+    try {
+      await updateTask.mutateAsync({
+        id: taskId,
+        dto: { status: 'done' }
+      });
+      toast({
+        title: 'Zadanie ukończone',
+        duration: 2000,
+      });
+    } catch {
+      toast({
+        title: 'Błąd',
+        description: 'Nie udało się oznaczyć zadania',
+        variant: 'destructive',
+      });
+    }
+  };
 
   // Process daily plan items
   const todayPlanItems = useMemo(() => {
@@ -179,6 +238,83 @@ const Dashboard: React.FC = () => {
           </Card>
         </div>
       </div>
+
+      {/* Tasks To Do Widget */}
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between pb-2">
+          <CardTitle className="text-lg font-medium flex items-center gap-2">
+            <ListTodo className="h-5 w-5 text-primary" />
+            Zadania do zrobienia
+          </CardTitle>
+          <Link to="/tasks">
+            <Button variant="ghost" size="sm" className="gap-1">
+              Zobacz wszystkie
+              <ArrowRight className="h-4 w-4" />
+            </Button>
+          </Link>
+        </CardHeader>
+        <CardContent>
+          {isTasksLoading ? (
+            <div className="space-y-2">
+              {[...Array(4)].map((_, i) => (
+                <Skeleton key={i} className="h-10 w-full" />
+              ))}
+            </div>
+          ) : todoTasks.length === 0 ? (
+            <div className="text-center py-4 text-muted-foreground">
+              Wszystkie zadania ukończone!
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {todoTasks.map((task) => {
+                const priorityColors = {
+                  high: 'destructive',
+                  medium: 'default',
+                  low: 'secondary',
+                } as const;
+                const priorityLabels = {
+                  high: 'Wysoki',
+                  medium: 'Średni',
+                  low: 'Niski',
+                };
+                const isOverdue = task.dueDate && new Date(task.dueDate) < new Date();
+
+                return (
+                  <div
+                    key={task.id}
+                    className="flex items-center gap-3 p-2 rounded-md hover:bg-muted/50 transition-colors group"
+                  >
+                    <button
+                      onClick={() => handleMarkTaskDone(task.id)}
+                      className="flex-shrink-0 text-muted-foreground hover:text-primary transition-colors"
+                      disabled={updateTask.isPending}
+                      aria-label={`Oznacz jako ukończone: ${task.title}`}
+                    >
+                      {updateTask.isPending ? (
+                        <Loader2 className="h-5 w-5 animate-spin" />
+                      ) : (
+                        <Circle className="h-5 w-5" />
+                      )}
+                    </button>
+                    <Badge variant={priorityColors[task.priority]} className="flex-shrink-0 text-xs">
+                      {priorityLabels[task.priority]}
+                    </Badge>
+                    <span className="flex-1 text-sm truncate">{task.title}</span>
+                    {task.dueDate && (
+                      <Badge
+                        variant={isOverdue ? 'destructive' : 'outline'}
+                        className="flex-shrink-0 text-xs"
+                      >
+                        {task.dueDate}
+                      </Badge>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Bottom Section */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

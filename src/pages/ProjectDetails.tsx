@@ -39,9 +39,9 @@ const statusLabels = {
 };
 
 const statusColors = {
-  todo: 'secondary',
-  in_progress: 'default',
-  done: 'outline',
+  todo: 'destructive',
+  in_progress: 'warning',
+  done: 'success',
 } as const;
 
 interface TaskFormData {

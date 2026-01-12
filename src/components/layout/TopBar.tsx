@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { Search, Plus, Moon, Sun, HelpCircle, Wifi, WifiOff } from 'lucide-react';
+import React, { useState, useCallback } from 'react';
+import { Window } from '@tauri-apps/api/window';
+import { Search, Plus, Moon, Sun, HelpCircle, Wifi, WifiOff, ListTodo } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -37,6 +38,23 @@ export const TopBar: React.FC = () => {
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const [searchOpen, setSearchOpen] = useState(false);
+
+  const handleToggleWidget = useCallback(async () => {
+    try {
+      const widget = await Window.getByLabel('widget');
+      if (widget) {
+        const isVisible = await widget.isVisible();
+        if (isVisible) {
+          await widget.hide();
+        } else {
+          await widget.show();
+          await widget.setFocus();
+        }
+      }
+    } catch (error) {
+      console.error('Failed to toggle widget:', error);
+    }
+  }, []);
 
   const handleQuickAdd = (type: string) => {
     switch (type) {
@@ -112,6 +130,16 @@ export const TopBar: React.FC = () => {
             Backup: 2024-12-18
           </Badge>
         </div>
+
+        {/* Widget Toggle */}
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button variant="ghost" size="icon" onClick={handleToggleWidget}>
+              <ListTodo className="h-4 w-4" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Pokaż/Ukryj widget zadań</TooltipContent>
+        </Tooltip>
 
         {/* Theme Toggle */}
         <Tooltip>
