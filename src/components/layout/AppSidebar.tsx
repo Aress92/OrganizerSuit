@@ -173,7 +173,7 @@ export const AppSidebar: React.FC = () => {
       <SidebarFooter className="border-t border-sidebar-border p-4">
         {!isCollapsed && (
           <div className="text-xs text-muted-foreground">
-            © 2024 OrganizerSuit
+            © 2026 OrganizerSuit SOFT&SERVICE Dominik Wrona
           </div>
         )}
       </SidebarFooter>

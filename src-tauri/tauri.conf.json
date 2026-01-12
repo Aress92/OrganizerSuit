@@ -59,11 +59,11 @@
       "icons/icon.ico"
     ],
     "resources": [],
-    "copyright": "Copyright 2024 OrganizerSuit",
+    "copyright": "Copyright 2026 OrganizerSuit SOFT&SERVICE Dominik Wrona",
     "category": "Productivity",
     "shortDescription": "Task Management & Home Finance",
     "longDescription": "OrganizerSuit - offline-first desktop application combining task/project management with personal finance tracking.",
-    "publisher": "OrganizerSuit",
+    "publisher": "SOFT&SERVICE Dominik Wrona",
     "windows": {
       "certificateThumbprint": null,
       "digestAlgorithm": "sha256",
