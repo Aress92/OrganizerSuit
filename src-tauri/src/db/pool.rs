@@ -14,7 +14,7 @@ static DB_PATH: OnceLock<PathBuf> = OnceLock::new();
 
 pub fn init_pool(app_data_dir: PathBuf) -> AppResult<()> {
     std::fs::create_dir_all(&app_data_dir)?;
-    let db_path = app_data_dir.join("ZarzadcaSuite.db");
+    let db_path = app_data_dir.join("OrganizerSuit.db");
 
     log::info!("Initializing database at: {:?}", db_path);
 

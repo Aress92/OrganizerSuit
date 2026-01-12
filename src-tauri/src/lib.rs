@@ -71,15 +71,11 @@ pub fn run() {
                     }
                 })
                 .build(app)?;
-            // Get the directory where the executable is located
-            let exe_path = std::env::current_exe()
-                .expect("Failed to get executable path");
-            let app_dir = exe_path
-                .parent()
-                .expect("Failed to get executable directory")
-                .to_path_buf();
+            // Get the app data directory for database storage
+            let app_dir = app.path().app_data_dir()
+                .expect("Failed to get app data directory");
 
-            log::info!("App directory (database location): {:?}", app_dir);
+            log::info!("App data directory (database location): {:?}", app_dir);
 
             // Initialize database pool
             db::init_pool(app_dir)?;

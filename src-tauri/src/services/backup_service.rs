@@ -22,7 +22,7 @@ pub fn create_backup(output_path: Option<String>) -> AppResult<BackupInfo> {
     let db_path = get_db_path().ok_or(AppError::Internal("DB path not set".into()))?;
 
     let timestamp = chrono::Utc::now().format("%Y%m%d_%H%M%S").to_string();
-    let backup_name = format!("ZarzadcaSuite_backup_{}.zip", timestamp);
+    let backup_name = format!("OrganizerSuit_backup_{}.zip", timestamp);
 
     let backup_path = if let Some(path) = output_path {
         PathBuf::from(path)
@@ -40,7 +40,7 @@ pub fn create_backup(output_path: Option<String>) -> AppResult<BackupInfo> {
         .unix_permissions(0o644);
 
     // Add database file
-    zip.start_file("ZarzadcaSuite.db", options)?;
+    zip.start_file("OrganizerSuit.db", options)?;
     let mut db_file = File::open(&db_path)?;
     let mut db_contents = Vec::new();
     db_file.read_to_end(&mut db_contents)?;
@@ -49,7 +49,7 @@ pub fn create_backup(output_path: Option<String>) -> AppResult<BackupInfo> {
     // Add WAL file if exists
     let wal_path = db_path.with_extension("db-wal");
     if wal_path.exists() {
-        zip.start_file("ZarzadcaSuite.db-wal", options)?;
+        zip.start_file("OrganizerSuit.db-wal", options)?;
         let mut wal_file = File::open(&wal_path)?;
         let mut wal_contents = Vec::new();
         wal_file.read_to_end(&mut wal_contents)?;
@@ -59,7 +59,7 @@ pub fn create_backup(output_path: Option<String>) -> AppResult<BackupInfo> {
     // Add SHM file if exists
     let shm_path = db_path.with_extension("db-shm");
     if shm_path.exists() {
-        zip.start_file("ZarzadcaSuite.db-shm", options)?;
+        zip.start_file("OrganizerSuit.db-shm", options)?;
         let mut shm_file = File::open(&shm_path)?;
         let mut shm_contents = Vec::new();
         shm_file.read_to_end(&mut shm_contents)?;
@@ -90,7 +90,7 @@ pub fn restore_backup(backup_path: &str) -> AppResult<()> {
     let mut archive = zip::ZipArchive::new(file)?;
 
     // Extract database file
-    let mut db_entry = archive.by_name("ZarzadcaSuite.db")?;
+    let mut db_entry = archive.by_name("OrganizerSuit.db")?;
     let mut db_contents = Vec::new();
     db_entry.read_to_end(&mut db_contents)?;
 
