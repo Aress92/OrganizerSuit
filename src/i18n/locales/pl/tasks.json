@@ -1,0 +1,91 @@
+{
+  "page": {
+    "title": "Zadania",
+    "description": "Zarządzaj swoimi zadaniami",
+    "descriptionWithCounts": "{{count}} zadań, {{completed}} ukończonych"
+  },
+  "addTask": "Dodaj zadanie",
+  "editTask": "Edytuj zadanie",
+  "newTask": "Nowe zadanie",
+  "deleteTask": "Usuń zadanie",
+  "deleteConfirm": "Czy na pewno chcesz usunąć to zadanie? Tej operacji nie można cofnąć.",
+  "bulkDelete": "Usuń ({{count}})",
+  "bulkDeleteTitle": "Usuń {{count}} zadań",
+  "bulkDeleteConfirm": "Czy na pewno chcesz usunąć {{count}} zaznaczonych zadań? Tej operacji nie można cofnąć.",
+  "bulkDeleteButton": "Usuń wszystkie",
+  "bulkDeleting": "Usuwanie...",
+  "status": {
+    "todo": "Do zrobienia",
+    "in_progress": "W trakcie",
+    "done": "Zrobione"
+  },
+  "priority": {
+    "label": "Priorytet",
+    "low": "Niski",
+    "medium": "Średni",
+    "high": "Wysoki"
+  },
+  "form": {
+    "title": "Tytuł",
+    "titlePlaceholder": "Nazwa zadania",
+    "titleRequired": "Tytuł *",
+    "status": "Status",
+    "project": "Projekt",
+    "selectProject": "Wybierz projekt",
+    "noProject": "Bez projektu",
+    "dueDate": "Termin",
+    "description": "Opis",
+    "descriptionPlaceholder": "Szczegóły zadania..."
+  },
+  "filters": {
+    "search": "Szukaj zadań...",
+    "status": "Status",
+    "priority": "Priorytet",
+    "project": "Projekt",
+    "dueDate": "Termin",
+    "all": "Wszystkie",
+    "today": "Dziś",
+    "thisWeek": "Ten tydzień",
+    "overdue": "Opóźnione"
+  },
+  "table": {
+    "title": "Tytuł",
+    "status": "Status",
+    "priority": "Priorytet",
+    "project": "Projekt",
+    "dueDate": "Termin",
+    "actions": "Akcje"
+  },
+  "empty": {
+    "noTasks": "Brak zadań. Kliknij \"Dodaj zadanie\" aby utworzyć pierwsze.",
+    "noMatch": "Brak zadań spełniających kryteria"
+  },
+  "toast": {
+    "created": "Dodano zadanie",
+    "updated": "Zapisano zmiany",
+    "deleted": "Usunięto zadanie",
+    "bulkDeleted": "Usunięto {{count}} zadań",
+    "completed": "Zadanie ukończone",
+    "createFailed": "Nie udało się utworzyć zadania",
+    "updateFailed": "Nie udało się zapisać zadania",
+    "deleteFailed": "Nie udało się usunąć zadania",
+    "markFailed": "Nie udało się oznaczyć zadania"
+  },
+  "widget": {
+    "title": "Zadania",
+    "empty": "Wszystkie zadania ukończone!",
+    "openApp": "Otwórz aplikację"
+  },
+  "aria": {
+    "selectAll": "Zaznacz wszystkie",
+    "deselectAll": "Odznacz wszystkie",
+    "select": "Zaznacz",
+    "deselect": "Odznacz",
+    "editTask": "Edytuj zadanie: {{title}}",
+    "deleteTask": "Usuń zadanie: {{title}}",
+    "markComplete": "Oznacz jako ukończone: {{title}}",
+    "taskList": "Lista zadań",
+    "taskActions": "Akcje zadania",
+    "searchTasks": "Szukaj zadań"
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "page": {
+    "title": "Dashboard",
+    "description": "Overview of your day and finances"
+  },
+  "dayPlan": {
+    "title": "Day Plan (today)",
+    "openPlan": "Open Plan",
+    "empty": "No plan for today. Plan your day!",
+    "task": "Task"
+  },
+  "finance": {
+    "income": "Income",
+    "expense": "Expenses",
+    "balance": "Balance",
+    "monthSummary": "Monthly Summary",
+    "positive": "Positive",
+    "negative": "Negative"
+  },
+  "tasks": {
+    "title": "Tasks To Do",
+    "viewAll": "View All",
+    "empty": "All tasks completed!"
+  },
+  "deadlines": {
+    "title": "Upcoming Deadlines",
+    "empty": "No upcoming deadlines"
+  },
+  "topCategories": {
+    "title": "Top Expense Categories",
+    "empty": "No expense data"
+  },
+  "toast": {
+    "taskCompleted": "Task completed",
+    "markFailed": "Failed to mark task"
+  },
+  "months": {
+    "1": "January",
+    "2": "February",
+    "3": "March",
+    "4": "April",
+    "5": "May",
+    "6": "June",
+    "7": "July",
+    "8": "August",
+    "9": "September",
+    "10": "October",
+    "11": "November",
+    "12": "December"
+  }
+}

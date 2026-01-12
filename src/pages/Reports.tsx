@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Loader2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -42,6 +43,8 @@ const COLORS = [
 ];
 
 const Reports: React.FC = () => {
+  const { t } = useTranslation('reports');
+
   const now = new Date();
   const [selectedMonth, setSelectedMonth] = useState(now.getMonth() + 1);
   const [selectedYear, setSelectedYear] = useState(now.getFullYear());
@@ -68,14 +71,14 @@ const Reports: React.FC = () => {
   // Calculate expense by category for monthly view
   const expenseByCategory = useMemo(() => {
     return transactions
-      .filter(t => t.type === 'expense')
-      .reduce((acc, t) => {
-        const category = categories.find(c => c.id === t.categoryId);
-        const name = category?.name || 'Inne';
-        acc[name] = (acc[name] || 0) + t.amount;
+      .filter(tr => tr.type === 'expense')
+      .reduce((acc, tr) => {
+        const category = categories.find(c => c.id === tr.categoryId);
+        const name = category?.name || t('other');
+        acc[name] = (acc[name] || 0) + tr.amount;
         return acc;
       }, {} as Record<string, number>);
-  }, [transactions, categories]);
+  }, [transactions, categories, t]);
 
   const pieData = useMemo(() => {
     return Object.entries(expenseByCategory)
@@ -87,54 +90,54 @@ const Reports: React.FC = () => {
   const trendData = useMemo(() => {
     const weeks: Record<number, { income: number; expense: number }> = {};
 
-    transactions.forEach(t => {
-      const date = new Date(t.date);
+    transactions.forEach(tr => {
+      const date = new Date(tr.date);
       const weekNum = Math.ceil(date.getDate() / 7);
       if (!weeks[weekNum]) {
         weeks[weekNum] = { income: 0, expense: 0 };
       }
-      if (t.type === 'income') {
-        weeks[weekNum].income += t.amount;
+      if (tr.type === 'income') {
+        weeks[weekNum].income += tr.amount;
       } else {
-        weeks[weekNum].expense += t.amount;
+        weeks[weekNum].expense += tr.amount;
       }
     });
 
     return Object.entries(weeks)
       .sort(([a], [b]) => Number(a) - Number(b))
       .map(([week, data]) => ({
-        name: `Tydzień ${week}`,
-        przychody: data.income,
-        wydatki: data.expense,
-        bilans: data.income - data.expense,
+        name: t('charts.week', { number: week }),
+        income: data.income,
+        expense: data.expense,
+        balance: data.income - data.expense,
       }));
-  }, [transactions]);
+  }, [transactions, t]);
 
   // Summary calculations
   const totalIncome = useMemo(() => {
     return transactions
-      .filter(t => t.type === 'income')
-      .reduce((sum, t) => sum + t.amount, 0);
+      .filter(tr => tr.type === 'income')
+      .reduce((sum, tr) => sum + tr.amount, 0);
   }, [transactions]);
 
   const totalExpense = useMemo(() => {
     return transactions
-      .filter(t => t.type === 'expense')
-      .reduce((sum, t) => sum + t.amount, 0);
+      .filter(tr => tr.type === 'expense')
+      .reduce((sum, tr) => sum + tr.amount, 0);
   }, [transactions]);
 
   // Range report calculations
   const rangeExpenseByCategory = useMemo(() => {
     if (!rangeGenerated) return {};
     return rangeTransactions
-      .filter(t => t.type === 'expense')
-      .reduce((acc, t) => {
-        const category = categories.find(c => c.id === t.categoryId);
-        const name = category?.name || 'Inne';
-        acc[name] = (acc[name] || 0) + t.amount;
+      .filter(tr => tr.type === 'expense')
+      .reduce((acc, tr) => {
+        const category = categories.find(c => c.id === tr.categoryId);
+        const name = category?.name || t('other');
+        acc[name] = (acc[name] || 0) + tr.amount;
         return acc;
       }, {} as Record<string, number>);
-  }, [rangeTransactions, categories, rangeGenerated]);
+  }, [rangeTransactions, categories, rangeGenerated, t]);
 
   const rangePieData = useMemo(() => {
     return Object.entries(rangeExpenseByCategory)
@@ -145,15 +148,15 @@ const Reports: React.FC = () => {
   const rangeTotalIncome = useMemo(() => {
     if (!rangeGenerated) return 0;
     return rangeTransactions
-      .filter(t => t.type === 'income')
-      .reduce((sum, t) => sum + t.amount, 0);
+      .filter(tr => tr.type === 'income')
+      .reduce((sum, tr) => sum + tr.amount, 0);
   }, [rangeTransactions, rangeGenerated]);
 
   const rangeTotalExpense = useMemo(() => {
     if (!rangeGenerated) return 0;
     return rangeTransactions
-      .filter(t => t.type === 'expense')
-      .reduce((sum, t) => sum + t.amount, 0);
+      .filter(tr => tr.type === 'expense')
+      .reduce((sum, tr) => sum + tr.amount, 0);
   }, [rangeTransactions, rangeGenerated]);
 
   const handleGenerateReport = () => {
@@ -166,8 +169,8 @@ const Reports: React.FC = () => {
     return (
       <div className="space-y-6">
         <PageHeader
-          title="Raporty"
-          description="Analizuj swoje finanse"
+          title={t('page.title')}
+          description={t('page.description')}
         />
         <div className="flex items-center justify-center py-12">
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -179,14 +182,14 @@ const Reports: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Raporty"
-        description="Analizuj swoje finanse"
+        title={t('page.title')}
+        description={t('page.description')}
       />
 
       <Tabs defaultValue="monthly">
         <TabsList>
-          <TabsTrigger value="monthly">Miesięczny</TabsTrigger>
-          <TabsTrigger value="range">Zakres dat</TabsTrigger>
+          <TabsTrigger value="monthly">{t('tabs.monthly')}</TabsTrigger>
+          <TabsTrigger value="range">{t('tabs.range')}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="monthly" className="mt-4 space-y-6">
@@ -195,7 +198,7 @@ const Reports: React.FC = () => {
             <CardContent className="py-4">
               <div className="flex flex-col sm:flex-row sm:items-end gap-3 sm:gap-4">
                 <div className="space-y-2 w-full sm:w-auto">
-                  <Label htmlFor="month">Miesiąc</Label>
+                  <Label htmlFor="month">{t('period.month')}</Label>
                   <Input
                     id="month"
                     type="month"
@@ -221,16 +224,16 @@ const Reports: React.FC = () => {
             <CardContent>
               {transactions.length === 0 ? (
                 <div className="text-center text-muted-foreground py-12">
-                  Brak transakcji w wybranym miesiącu
+                  {t('empty.noTransactions')}
                 </div>
               ) : (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                   {/* Pie Chart */}
                   <div>
-                    <h3 className="text-sm font-medium mb-4">Wydatki wg kategorii</h3>
+                    <h3 className="text-sm font-medium mb-4">{t('charts.byCategory')}</h3>
                     {pieData.length === 0 ? (
                       <div className="h-64 flex items-center justify-center text-muted-foreground">
-                        Brak wydatków w tym miesiącu
+                        {t('empty.noExpenses')}
                       </div>
                     ) : (
                       <div className="h-64">
@@ -267,10 +270,10 @@ const Reports: React.FC = () => {
 
                   {/* Trend Chart */}
                   <div>
-                    <h3 className="text-sm font-medium mb-4">Trend bilansu</h3>
+                    <h3 className="text-sm font-medium mb-4">{t('charts.trendBalance')}</h3>
                     {trendData.length === 0 ? (
                       <div className="h-64 flex items-center justify-center text-muted-foreground">
-                        Brak danych do wyświetlenia
+                        {t('empty.noData')}
                       </div>
                     ) : (
                       <div className="h-64">
@@ -290,14 +293,16 @@ const Reports: React.FC = () => {
                             <Legend />
                             <Area
                               type="monotone"
-                              dataKey="przychody"
+                              dataKey="income"
+                              name={t('summary.income')}
                               stackId="1"
                               stroke="hsl(var(--income))"
                               fill="hsl(var(--income) / 0.3)"
                             />
                             <Area
                               type="monotone"
-                              dataKey="wydatki"
+                              dataKey="expense"
+                              name={t('summary.expenses')}
                               stackId="2"
                               stroke="hsl(var(--expense))"
                               fill="hsl(var(--expense) / 0.3)"
@@ -317,16 +322,16 @@ const Reports: React.FC = () => {
             <Card>
               <CardHeader>
                 <CardTitle className="text-sm font-medium text-muted-foreground">
-                  Podsumowanie
+                  {t('summary.title')}
                 </CardTitle>
               </CardHeader>
               <CardContent>
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Kategoria</TableHead>
-                      <TableHead className="text-right">Kwota</TableHead>
-                      <TableHead className="text-right">Udział %</TableHead>
+                      <TableHead>{t('categoryBreakdown.category')}</TableHead>
+                      <TableHead className="text-right">{t('categoryBreakdown.amount')}</TableHead>
+                      <TableHead className="text-right">{t('categoryBreakdown.percentage')}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -348,21 +353,21 @@ const Reports: React.FC = () => {
                       </TableRow>
                     ))}
                     <TableRow className="font-medium border-t-2">
-                      <TableCell>Razem wydatki</TableCell>
+                      <TableCell>{t('summary.totalExpense')}</TableCell>
                       <TableCell className="text-right font-mono text-expense">
                         {formatCurrency(totalExpense)}
                       </TableCell>
                       <TableCell className="text-right">100%</TableCell>
                     </TableRow>
                     <TableRow className="font-medium">
-                      <TableCell>Razem przychody</TableCell>
+                      <TableCell>{t('summary.totalIncome')}</TableCell>
                       <TableCell className="text-right font-mono text-income">
                         {formatCurrency(totalIncome)}
                       </TableCell>
                       <TableCell className="text-right">—</TableCell>
                     </TableRow>
                     <TableRow className="font-bold">
-                      <TableCell>Bilans</TableCell>
+                      <TableCell>{t('summary.balance')}</TableCell>
                       <TableCell className={`text-right font-mono ${totalIncome - totalExpense >= 0 ? 'text-income' : 'text-expense'}`}>
                         {formatCurrency(totalIncome - totalExpense)}
                       </TableCell>
@@ -381,7 +386,7 @@ const Reports: React.FC = () => {
               <div className="flex flex-col sm:flex-row sm:items-end gap-3 sm:gap-4">
                 <div className="grid grid-cols-2 sm:flex gap-3 sm:gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="start-date">Od</Label>
+                    <Label htmlFor="start-date">{t('period.from')}</Label>
                     <Input
                       id="start-date"
                       type="date"
@@ -394,7 +399,7 @@ const Reports: React.FC = () => {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="end-date">Do</Label>
+                    <Label htmlFor="end-date">{t('period.to')}</Label>
                     <Input
                       id="end-date"
                       type="date"
@@ -409,7 +414,7 @@ const Reports: React.FC = () => {
                 </div>
                 <Button onClick={handleGenerateReport} disabled={rangeLoading} className="w-full sm:w-auto">
                   {rangeLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Generuj raport
+                  {t('actions.generateReport')}
                 </Button>
               </div>
             </CardContent>
@@ -418,13 +423,13 @@ const Reports: React.FC = () => {
           {!rangeGenerated ? (
             <Card>
               <CardContent className="py-12 text-center text-muted-foreground">
-                Wybierz zakres dat i kliknij "Generuj raport", aby zobaczyć analizę.
+                {t('empty.selectRange')}
               </CardContent>
             </Card>
           ) : rangeTransactions.length === 0 ? (
             <Card>
               <CardContent className="py-12 text-center text-muted-foreground">
-                Brak transakcji w wybranym zakresie dat.
+                {t('empty.noTransactionsRange')}
               </CardContent>
             </Card>
           ) : (
@@ -439,10 +444,10 @@ const Reports: React.FC = () => {
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     {/* Pie Chart */}
                     <div>
-                      <h3 className="text-sm font-medium mb-4">Wydatki wg kategorii</h3>
+                      <h3 className="text-sm font-medium mb-4">{t('charts.byCategory')}</h3>
                       {rangePieData.length === 0 ? (
                         <div className="h-64 flex items-center justify-center text-muted-foreground">
-                          Brak wydatków w wybranym okresie
+                          {t('empty.noExpensesRange')}
                         </div>
                       ) : (
                         <div className="h-64">
@@ -480,15 +485,15 @@ const Reports: React.FC = () => {
                     {/* Summary stats */}
                     <div className="flex flex-col justify-center gap-4">
                       <div className="p-4 rounded-lg bg-muted/50">
-                        <p className="text-sm text-muted-foreground">Przychody</p>
+                        <p className="text-sm text-muted-foreground">{t('summary.income')}</p>
                         <p className="text-2xl font-bold text-income">{formatCurrency(rangeTotalIncome)}</p>
                       </div>
                       <div className="p-4 rounded-lg bg-muted/50">
-                        <p className="text-sm text-muted-foreground">Wydatki</p>
+                        <p className="text-sm text-muted-foreground">{t('summary.expenses')}</p>
                         <p className="text-2xl font-bold text-expense">{formatCurrency(rangeTotalExpense)}</p>
                       </div>
                       <div className="p-4 rounded-lg bg-muted/50">
-                        <p className="text-sm text-muted-foreground">Bilans</p>
+                        <p className="text-sm text-muted-foreground">{t('summary.balance')}</p>
                         <p className={`text-2xl font-bold ${rangeTotalIncome - rangeTotalExpense >= 0 ? 'text-income' : 'text-expense'}`}>
                           {formatCurrency(rangeTotalIncome - rangeTotalExpense)}
                         </p>
@@ -502,16 +507,16 @@ const Reports: React.FC = () => {
               <Card>
                 <CardHeader>
                   <CardTitle className="text-sm font-medium text-muted-foreground">
-                    Podsumowanie wydatków
+                    {t('summary.expensesSummary')}
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Kategoria</TableHead>
-                        <TableHead className="text-right">Kwota</TableHead>
-                        <TableHead className="text-right">Udział %</TableHead>
+                        <TableHead>{t('categoryBreakdown.category')}</TableHead>
+                        <TableHead className="text-right">{t('categoryBreakdown.amount')}</TableHead>
+                        <TableHead className="text-right">{t('categoryBreakdown.percentage')}</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -533,7 +538,7 @@ const Reports: React.FC = () => {
                         </TableRow>
                       ))}
                       <TableRow className="font-bold border-t-2">
-                        <TableCell>Razem</TableCell>
+                        <TableCell>{t('summary.total')}</TableCell>
                         <TableCell className="text-right font-mono text-expense">
                           {formatCurrency(rangeTotalExpense)}
                         </TableCell>

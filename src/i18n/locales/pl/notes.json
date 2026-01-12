@@ -1,0 +1,47 @@
+{
+  "page": {
+    "title": "Notatki",
+    "description": "Twoje notatki",
+    "count": "{{count}} notatek"
+  },
+  "newNote": "Nowa notatka",
+  "editNote": "Edytuj notatkę",
+  "deleteNote": "Usuń notatkę",
+  "deleteConfirm": "Czy na pewno chcesz usunąć tę notatkę? Tej operacji nie można cofnąć.",
+  "context": {
+    "label": "Kontekst",
+    "day": "Dzień",
+    "project": "Projekt",
+    "general": "Ogólne"
+  },
+  "form": {
+    "title": "Tytuł (opcjonalnie)",
+    "titlePlaceholder": "Tytuł notatki",
+    "content": "Treść",
+    "contentPlaceholder": "Treść notatki..."
+  },
+  "card": {
+    "noTitle": "Bez tytułu",
+    "lastEdited": "Ostatnia edycja:"
+  },
+  "empty": {
+    "title": "Brak notatek",
+    "description": "Utwórz pierwszą notatkę, aby zapisać swoje przemyślenia"
+  },
+  "editor": {
+    "selectNote": "Wybierz notatkę",
+    "selectNoteDescription": "Kliknij na notatkę z listy, aby ją edytować",
+    "undoChanges": "Cofnij zmiany"
+  },
+  "toast": {
+    "created": "Dodano notatkę",
+    "updated": "Zapisano zmiany",
+    "deleted": "Usunięto notatkę",
+    "createFailed": "Nie udało się utworzyć notatki",
+    "updateFailed": "Nie udało się zapisać notatki",
+    "deleteFailed": "Nie udało się usunąć notatki"
+  },
+  "validation": {
+    "contentRequired": "Treść notatki jest wymagana"
+  }
+}

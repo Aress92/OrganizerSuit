@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Upload, Download, Database, RotateCcw, AlertTriangle, FileSpreadsheet, Loader2, CheckCircle } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -12,6 +13,8 @@ import { api, AppInfo, ImportResult } from '@/lib/tauri-api';
 import { open, save } from '@tauri-apps/plugin-dialog';
 
 const ImportExport: React.FC = () => {
+  const { t, i18n } = useTranslation('importExport');
+  const { t: tCommon } = useTranslation('common');
   const [isImporting, setIsImporting] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [isBackingUp, setIsBackingUp] = useState(false);
@@ -43,7 +46,7 @@ const ImportExport: React.FC = () => {
           name: 'Database',
           extensions: ['db', 'sqlite', 'sqlite3']
         }],
-        title: 'Wybierz plik bazy danych HomeFinance'
+        title: t('import.dialogTitle')
       });
 
       if (!selected) {
@@ -58,13 +61,16 @@ const ImportExport: React.FC = () => {
 
       if (result.success) {
         toast({
-          title: 'Import zakończony pomyślnie',
-          description: `Zaimportowano ${result.categoriesImported} kategorii i ${result.transactionsImported} transakcji`,
+          title: t('import.success'),
+          description: t('import.successDescription', {
+            categories: result.categoriesImported,
+            transactions: result.transactionsImported
+          }),
           duration: 5000,
         });
       } else {
         toast({
-          title: 'Import zakończony z błędami',
+          title: t('import.successWithWarnings'),
           description: result.errors.join(', '),
           variant: 'destructive',
           duration: 5000,
@@ -73,8 +79,8 @@ const ImportExport: React.FC = () => {
     } catch (error) {
       console.error('Import failed:', error);
       toast({
-        title: 'Błąd importu',
-        description: error instanceof Error ? error.message : 'Wystąpił nieznany błąd',
+        title: t('import.failed'),
+        description: error instanceof Error ? error.message : tCommon('errors.unknown'),
         variant: 'destructive',
       });
     } finally {
@@ -90,8 +96,8 @@ const ImportExport: React.FC = () => {
           name: 'CSV',
           extensions: ['csv']
         }],
-        defaultPath: `transakcje_${new Date().toISOString().split('T')[0]}.csv`,
-        title: 'Zapisz plik CSV'
+        defaultPath: `transactions_${new Date().toISOString().split('T')[0]}.csv`,
+        title: t('export.dialogTitle')
       });
 
       if (!savePath) {
@@ -108,15 +114,15 @@ const ImportExport: React.FC = () => {
       await writeTextFile(savePath, csvContent);
 
       toast({
-        title: 'Eksport zakończony',
-        description: `Plik został zapisany: ${savePath}`,
+        title: t('export.success'),
+        description: t('export.successDescription', { path: savePath }),
         duration: 3000,
       });
     } catch (error) {
       console.error('Export failed:', error);
       toast({
-        title: 'Błąd eksportu',
-        description: error instanceof Error ? error.message : 'Wystąpił nieznany błąd',
+        title: t('export.failed'),
+        description: error instanceof Error ? error.message : tCommon('errors.unknown'),
         variant: 'destructive',
       });
     } finally {
@@ -132,8 +138,8 @@ const ImportExport: React.FC = () => {
           name: 'Backup',
           extensions: ['backup', 'db']
         }],
-        defaultPath: `zarzadca_backup_${new Date().toISOString().split('T')[0]}.backup`,
-        title: 'Zapisz kopię zapasową'
+        defaultPath: `organizersuit_backup_${new Date().toISOString().split('T')[0]}.backup`,
+        title: t('backup.dialogTitle')
       });
 
       if (!savePath) {
@@ -149,15 +155,15 @@ const ImportExport: React.FC = () => {
       setAppInfo(info);
 
       toast({
-        title: 'Backup utworzony',
-        description: `Kopia zapasowa została zapisana (${formatFileSize(backupInfo.size)})`,
+        title: t('backup.createSuccess'),
+        description: t('backup.successDescription', { size: formatFileSize(backupInfo.size) }),
         duration: 3000,
       });
     } catch (error) {
       console.error('Backup failed:', error);
       toast({
-        title: 'Błąd backupu',
-        description: error instanceof Error ? error.message : 'Wystąpił nieznany błąd',
+        title: t('backup.createFailed'),
+        description: error instanceof Error ? error.message : tCommon('errors.unknown'),
         variant: 'destructive',
       });
     } finally {
@@ -174,7 +180,7 @@ const ImportExport: React.FC = () => {
           name: 'Backup',
           extensions: ['backup', 'db']
         }],
-        title: 'Wybierz plik kopii zapasowej'
+        title: t('restore.dialogTitle')
       });
 
       if (!selected) {
@@ -198,8 +204,8 @@ const ImportExport: React.FC = () => {
       await api.restoreBackup(selectedRestoreFile);
 
       toast({
-        title: 'Przywracanie zakończone',
-        description: 'Dane zostały przywrócone z kopii zapasowej. Aplikacja zostanie odświeżona.',
+        title: t('restore.success'),
+        description: t('restore.successDescription'),
         duration: 3000,
       });
 
@@ -210,8 +216,8 @@ const ImportExport: React.FC = () => {
     } catch (error) {
       console.error('Restore failed:', error);
       toast({
-        title: 'Błąd przywracania',
-        description: error instanceof Error ? error.message : 'Wystąpił nieznany błąd',
+        title: t('restore.failed'),
+        description: error instanceof Error ? error.message : tCommon('errors.unknown'),
         variant: 'destructive',
       });
     } finally {
@@ -227,15 +233,15 @@ const ImportExport: React.FC = () => {
   };
 
   const formatBackupDate = (dateStr: string | null): string => {
-    if (!dateStr) return 'Brak';
-    return new Date(dateStr).toLocaleString('pl-PL');
+    if (!dateStr) return t('backup.noBackup');
+    return new Date(dateStr).toLocaleString(i18n.language === 'pl' ? 'pl-PL' : 'en-US');
   };
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Import / Export"
-        description="Zarządzaj danymi i kopiami zapasowymi"
+        title={t('page.title')}
+        description={t('page.description')}
       />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -244,15 +250,15 @@ const ImportExport: React.FC = () => {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Upload className="h-5 w-5 text-primary" />
-              Import z HomeFinance
+              {t('import.title')}
             </CardTitle>
             <CardDescription>
-              Zaimportuj dane z aplikacji HomeFinance (.db)
+              {t('import.cardDescription')}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <p className="text-sm text-muted-foreground">
-              Wybierz plik bazy danych HomeFinance, aby zaimportować kategorie i transakcje.
+              {t('import.description')}
             </p>
 
             {lastImportResult && (
@@ -263,11 +269,14 @@ const ImportExport: React.FC = () => {
                   <AlertTriangle className="h-4 w-4" />
                 )}
                 <AlertTitle>
-                  {lastImportResult.success ? 'Import zakończony' : 'Błędy importu'}
+                  {lastImportResult.success ? t('import.results.title') : t('import.results.titleError')}
                 </AlertTitle>
                 <AlertDescription>
                   {lastImportResult.success
-                    ? `Zaimportowano ${lastImportResult.categoriesImported} kategorii i ${lastImportResult.transactionsImported} transakcji`
+                    ? t('import.successDescription', {
+                        categories: lastImportResult.categoriesImported,
+                        transactions: lastImportResult.transactionsImported
+                      })
                     : lastImportResult.errors.join(', ')
                   }
                 </AlertDescription>
@@ -278,12 +287,12 @@ const ImportExport: React.FC = () => {
               {isImporting ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Importowanie...
+                  {t('import.importing')}
                 </>
               ) : (
                 <>
                   <Upload className="mr-2 h-4 w-4" />
-                  Wybierz plik i importuj
+                  {t('import.button')}
                 </>
               )}
             </Button>
@@ -295,27 +304,26 @@ const ImportExport: React.FC = () => {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <FileSpreadsheet className="h-5 w-5 text-primary" />
-              Eksport CSV
+              {t('export.title')}
             </CardTitle>
             <CardDescription>
-              Eksportuj transakcje do pliku CSV
+              {t('export.cardDescription')}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <p className="text-sm text-muted-foreground">
-              Wyeksportuj wszystkie transakcje do formatu CSV, który możesz otworzyć
-              w programie Excel lub Google Sheets.
+              {t('export.description')}
             </p>
             <Button onClick={handleExport} variant="outline" className="w-full" disabled={isExporting}>
               {isExporting ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Eksportowanie...
+                  {t('export.exporting')}
                 </>
               ) : (
                 <>
                   <Download className="mr-2 h-4 w-4" />
-                  Pobierz CSV
+                  {t('export.button')}
                 </>
               )}
             </Button>
@@ -327,26 +335,26 @@ const ImportExport: React.FC = () => {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Database className="h-5 w-5 text-primary" />
-              Backup
+              {t('backup.title')}
             </CardTitle>
             <CardDescription>
-              Utwórz kopię zapasową wszystkich danych
+              {t('backup.cardDescription')}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="text-sm text-muted-foreground">
-              Ostatni backup: <span className="font-medium">{formatBackupDate(appInfo?.lastBackup || null)}</span>
+              {t('backup.lastBackup')}: <span className="font-medium">{formatBackupDate(appInfo?.lastBackup || null)}</span>
             </div>
             <Button onClick={handleBackup} className="w-full" disabled={isBackingUp}>
               {isBackingUp ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Tworzenie backupu...
+                  {t('backup.creating')}
                 </>
               ) : (
                 <>
                   <Database className="mr-2 h-4 w-4" />
-                  Utwórz backup
+                  {t('backup.create')}
                 </>
               )}
             </Button>
@@ -358,19 +366,18 @@ const ImportExport: React.FC = () => {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <RotateCcw className="h-5 w-5 text-warning" />
-              Przywracanie
+              {t('restore.title')}
             </CardTitle>
             <CardDescription>
-              Przywróć dane z kopii zapasowej
+              {t('restore.cardDescription')}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <Alert variant="destructive">
               <AlertTriangle className="h-4 w-4" />
-              <AlertTitle>Uwaga!</AlertTitle>
+              <AlertTitle>{t('restore.warning')}</AlertTitle>
               <AlertDescription>
-                Przywrócenie danych z kopii zapasowej nadpisze wszystkie obecne dane.
-                Ta operacja jest nieodwracalna.
+                {t('restore.warningDescription')}
               </AlertDescription>
             </Alert>
             <Button
@@ -382,12 +389,12 @@ const ImportExport: React.FC = () => {
               {isRestoring ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Przywracanie...
+                  {t('restore.restoring')}
                 </>
               ) : (
                 <>
                   <RotateCcw className="mr-2 h-4 w-4" />
-                  Wybierz plik i przywróć
+                  {t('restore.button')}
                 </>
               )}
             </Button>
@@ -403,11 +410,9 @@ const ImportExport: React.FC = () => {
               <Database className="h-5 w-5 text-primary" />
             </div>
             <div>
-              <h3 className="font-medium mb-1">O przechowywaniu danych</h3>
+              <h3 className="font-medium mb-1">{t('info.title')}</h3>
               <p className="text-sm text-muted-foreground">
-                Wszystkie dane są przechowywane lokalnie na Twoim komputerze.
-                Zalecamy regularne tworzenie kopii zapasowych, aby uniknąć utraty danych.
-                Możesz też synchronizować folder backupów z usługą chmurową (np. Dropbox, Google Drive).
+                {t('info.description')}
               </p>
             </div>
           </div>
@@ -418,9 +423,9 @@ const ImportExport: React.FC = () => {
       <ConfirmDialog
         open={restoreDialogOpen}
         onOpenChange={setRestoreDialogOpen}
-        title="Potwierdź przywrócenie danych"
-        description="Czy na pewno chcesz przywrócić dane z kopii zapasowej? Ta operacja nadpisze wszystkie obecne dane i jest nieodwracalna."
-        confirmLabel="Przywróć dane"
+        title={t('restore.confirmTitle')}
+        description={t('restore.confirmDescription')}
+        confirmLabel={t('restore.confirmButton')}
         variant="destructive"
         onConfirm={handleRestoreConfirm}
       />

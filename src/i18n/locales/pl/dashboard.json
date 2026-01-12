@@ -1,0 +1,51 @@
+{
+  "page": {
+    "title": "Dashboard",
+    "description": "Przegląd Twojego dnia i finansów"
+  },
+  "dayPlan": {
+    "title": "Plan dnia (dzisiaj)",
+    "openPlan": "Otwórz plan",
+    "empty": "Brak planu na dzisiaj. Zaplanuj swój dzień!",
+    "task": "Zadanie"
+  },
+  "finance": {
+    "income": "Przychody",
+    "expense": "Wydatki",
+    "balance": "Bilans",
+    "monthSummary": "Podsumowanie miesiąca",
+    "positive": "Na plusie",
+    "negative": "Na minusie"
+  },
+  "tasks": {
+    "title": "Zadania do zrobienia",
+    "viewAll": "Zobacz wszystkie",
+    "empty": "Wszystkie zadania ukończone!"
+  },
+  "deadlines": {
+    "title": "Najbliższe terminy",
+    "empty": "Brak nadchodzących terminów"
+  },
+  "topCategories": {
+    "title": "Top kategorie wydatków",
+    "empty": "Brak danych o wydatkach"
+  },
+  "toast": {
+    "taskCompleted": "Zadanie ukończone",
+    "markFailed": "Nie udało się oznaczyć zadania"
+  },
+  "months": {
+    "1": "Styczeń",
+    "2": "Luty",
+    "3": "Marzec",
+    "4": "Kwiecień",
+    "5": "Maj",
+    "6": "Czerwiec",
+    "7": "Lipiec",
+    "8": "Sierpień",
+    "9": "Wrzesień",
+    "10": "Październik",
+    "11": "Listopad",
+    "12": "Grudzień"
+  }
+}

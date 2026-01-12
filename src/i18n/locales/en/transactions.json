@@ -1,0 +1,80 @@
+{
+  "page": {
+    "title": "Transactions",
+    "description": "Manage your income and expenses"
+  },
+  "addTransaction": "Add Transaction",
+  "editTransaction": "Edit Transaction",
+  "newTransaction": "New Transaction",
+  "deleteTransaction": "Delete Transaction",
+  "deleteConfirm": "Are you sure you want to delete this transaction? This action cannot be undone.",
+  "bulkDelete": "Delete ({{count}})",
+  "bulkDeleteTitle": "Delete {{count}} transactions",
+  "bulkDeleteConfirm": "Are you sure you want to delete {{count}} selected transactions? This action cannot be undone.",
+  "bulkDeleteAll": "Delete all",
+  "bulkDeleting": "Deleting...",
+  "type": {
+    "label": "Type",
+    "income": "Income",
+    "expense": "Expense"
+  },
+  "form": {
+    "amount": "Amount",
+    "amountWithCurrency": "Amount (PLN)",
+    "amountPlaceholder": "0.00",
+    "category": "Category",
+    "selectCategory": "Select category",
+    "noCategory": "No category",
+    "date": "Date",
+    "description": "Description",
+    "descriptionPlaceholder": "Transaction description"
+  },
+  "filters": {
+    "search": "Search in description...",
+    "type": "Type",
+    "category": "Category",
+    "dateRange": "Date Range",
+    "allTypes": "All",
+    "allCategories": "All categories"
+  },
+  "table": {
+    "date": "Date",
+    "type": "Type",
+    "description": "Description",
+    "category": "Category",
+    "amount": "Amount",
+    "actions": "Actions"
+  },
+  "empty": {
+    "title": "No transactions",
+    "description": "Click \"Add Transaction\" to create your first one.",
+    "noMatchFilter": "No transactions matching criteria"
+  },
+  "toast": {
+    "created": "Transaction added",
+    "updated": "Changes saved",
+    "deleted": "Transaction deleted",
+    "bulkDeleted": "Deleted {{count}} transactions",
+    "bulkDeleteFailed": "Failed to delete some transactions",
+    "createFailed": "Failed to create transaction",
+    "updateFailed": "Failed to update transaction",
+    "deleteFailed": "Failed to delete transaction"
+  },
+  "summary": {
+    "filterTitle": "Filter Summary",
+    "income": "Income",
+    "expense": "Expenses",
+    "balance": "Balance",
+    "displayed": "Displayed: {{filtered}} of {{total}} transactions"
+  },
+  "validation": {
+    "error": "Validation error",
+    "checkForm": "Please check the form"
+  },
+  "aria": {
+    "selectAll": "Select all",
+    "deselectAll": "Deselect all",
+    "select": "Select",
+    "deselect": "Deselect"
+  }
+}

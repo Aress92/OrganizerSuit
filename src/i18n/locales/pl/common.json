@@ -1,0 +1,66 @@
+{
+  "buttons": {
+    "save": "Zapisz",
+    "cancel": "Anuluj",
+    "delete": "Usuń",
+    "edit": "Edytuj",
+    "add": "Dodaj",
+    "confirm": "Potwierdź",
+    "close": "Zamknij",
+    "back": "Wstecz",
+    "create": "Utwórz"
+  },
+  "status": {
+    "loading": "Ładowanie...",
+    "saving": "Zapisywanie...",
+    "deleting": "Usuwanie..."
+  },
+  "errors": {
+    "generic": "Błąd",
+    "loadFailed": "Nie udało się wczytać danych",
+    "saveFailed": "Nie udało się zapisać",
+    "deleteFailed": "Nie udało się usunąć",
+    "validationFailed": "Błąd walidacji",
+    "unknown": "Wystąpił nieznany błąd"
+  },
+  "confirmDialog": {
+    "confirm": "Potwierdź",
+    "cancel": "Anuluj"
+  },
+  "emptyState": {
+    "noData": "Brak danych"
+  },
+  "filters": {
+    "all": "Wszystkie",
+    "search": "Szukaj..."
+  },
+  "table": {
+    "actions": "Akcje",
+    "noResults": "Brak wyników"
+  },
+  "topBar": {
+    "searchPlaceholder": "Szukaj zadań, transakcji... (Ctrl+K)",
+    "quickAdd": "Szybkie dodawanie (Ctrl+N)",
+    "task": "Zadanie",
+    "dayPlanItem": "Pozycja planu dnia",
+    "transaction": "Transakcja",
+    "note": "Notatka",
+    "toggleWidget": "Pokaż/Ukryj widget zadań",
+    "toggleTheme": "Przełącz motyw ({{theme}})",
+    "themeLight": "jasny",
+    "themeDark": "ciemny",
+    "helpAndShortcuts": "Pomoc i skróty",
+    "keyboardShortcuts": "Skróty klawiaturowe",
+    "local": "Local"
+  },
+  "shortcuts": {
+    "globalSearch": "Globalne wyszukiwanie",
+    "newTask": "Nowe zadanie",
+    "newTransaction": "Nowa transakcja",
+    "newDayPlanItem": "Nowa pozycja planu dnia",
+    "goToDashboard": "Przejdź do Dashboard",
+    "goToTasks": "Przejdź do Zadań",
+    "goToFinance": "Przejdź do Finansów",
+    "closeDialog": "Zamknij dialog"
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "page": {
+    "title": "Notes",
+    "description": "Your notes",
+    "count": "{{count}} notes"
+  },
+  "newNote": "New Note",
+  "editNote": "Edit Note",
+  "deleteNote": "Delete Note",
+  "deleteConfirm": "Are you sure you want to delete this note? This action cannot be undone.",
+  "context": {
+    "label": "Context",
+    "day": "Day",
+    "project": "Project",
+    "general": "General"
+  },
+  "form": {
+    "title": "Title (optional)",
+    "titlePlaceholder": "Note title",
+    "content": "Content",
+    "contentPlaceholder": "Note content..."
+  },
+  "card": {
+    "noTitle": "Untitled",
+    "lastEdited": "Last edited:"
+  },
+  "empty": {
+    "title": "No notes",
+    "description": "Create your first note to save your thoughts"
+  },
+  "editor": {
+    "selectNote": "Select a note",
+    "selectNoteDescription": "Click on a note from the list to edit it",
+    "undoChanges": "Undo changes"
+  },
+  "toast": {
+    "created": "Note added",
+    "updated": "Changes saved",
+    "deleted": "Note deleted",
+    "createFailed": "Failed to create note",
+    "updateFailed": "Failed to save note",
+    "deleteFailed": "Failed to delete note"
+  },
+  "validation": {
+    "contentRequired": "Note content is required"
+  }
+}

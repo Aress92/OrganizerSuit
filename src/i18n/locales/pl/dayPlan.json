@@ -1,0 +1,48 @@
+{
+  "page": {
+    "title": "Plan dnia",
+    "description": "Zaplanuj swój dzień i śledź postępy"
+  },
+  "today": "Dzisiaj",
+  "addItem": "Dodaj pozycję",
+  "newItem": "Nowa pozycja planu dnia",
+  "saveChanges": "Zapisz zmiany",
+  "form": {
+    "title": "Tytuł",
+    "titlePlaceholder": "Co chcesz zrobić?",
+    "linkTask": "Powiązane zadanie (opcjonalnie)",
+    "selectTask": "Wybierz zadanie",
+    "noTask": "Brak powiązania"
+  },
+  "item": {
+    "linkedTask": "Zadanie"
+  },
+  "quickAdd": {
+    "placeholder": "Wpisz i naciśnij Enter aby dodać..."
+  },
+  "filters": {
+    "all": "Wszystkie",
+    "pending": "Do zrobienia",
+    "done": "Zrobione"
+  },
+  "progress": "{{completed}} z {{total}} ukończonych",
+  "empty": {
+    "title": "Brak pozycji",
+    "description": "Wpisz w pole powyżej lub kliknij 'Dodaj pozycję'",
+    "noMatch": "Brak pozycji spełniających filtr"
+  },
+  "summary": {
+    "title": "Podsumowanie dnia",
+    "placeholder": "Jak minął Twój dzień? Co udało się osiągnąć?",
+    "save": "Zapisz podsumowanie"
+  },
+  "toast": {
+    "itemAdded": "Dodano pozycję",
+    "planSaved": "Zapisano plan dnia",
+    "saveFailed": "Nie udało się zapisać planu"
+  },
+  "navigation": {
+    "previousDay": "Poprzedni dzień",
+    "nextDay": "Następny dzień"
+  }
+}

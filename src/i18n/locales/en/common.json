@@ -1,0 +1,66 @@
+{
+  "buttons": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "add": "Add",
+    "confirm": "Confirm",
+    "close": "Close",
+    "back": "Back",
+    "create": "Create"
+  },
+  "status": {
+    "loading": "Loading...",
+    "saving": "Saving...",
+    "deleting": "Deleting..."
+  },
+  "errors": {
+    "generic": "Error",
+    "loadFailed": "Failed to load data",
+    "saveFailed": "Failed to save",
+    "deleteFailed": "Failed to delete",
+    "validationFailed": "Validation error",
+    "unknown": "An unknown error occurred"
+  },
+  "confirmDialog": {
+    "confirm": "Confirm",
+    "cancel": "Cancel"
+  },
+  "emptyState": {
+    "noData": "No data"
+  },
+  "filters": {
+    "all": "All",
+    "search": "Search..."
+  },
+  "table": {
+    "actions": "Actions",
+    "noResults": "No results"
+  },
+  "topBar": {
+    "searchPlaceholder": "Search tasks, transactions... (Ctrl+K)",
+    "quickAdd": "Quick add (Ctrl+N)",
+    "task": "Task",
+    "dayPlanItem": "Day plan item",
+    "transaction": "Transaction",
+    "note": "Note",
+    "toggleWidget": "Show/Hide tasks widget",
+    "toggleTheme": "Toggle theme ({{theme}})",
+    "themeLight": "light",
+    "themeDark": "dark",
+    "helpAndShortcuts": "Help and shortcuts",
+    "keyboardShortcuts": "Keyboard Shortcuts",
+    "local": "Local"
+  },
+  "shortcuts": {
+    "globalSearch": "Global search",
+    "newTask": "New task",
+    "newTransaction": "New transaction",
+    "newDayPlanItem": "New day plan item",
+    "goToDashboard": "Go to Dashboard",
+    "goToTasks": "Go to Tasks",
+    "goToFinance": "Go to Finance",
+    "closeDialog": "Close dialog"
+  }
+}

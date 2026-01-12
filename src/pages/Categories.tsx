@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Plus, Pencil, Trash2, Loader2 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -62,6 +63,9 @@ const emptyFormData: CategoryFormData = {
 };
 
 const Categories: React.FC = () => {
+  const { t } = useTranslation('categories');
+  const { t: tCommon } = useTranslation('common');
+
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -103,13 +107,13 @@ const Categories: React.FC = () => {
       try {
         await deleteCategory.mutateAsync(categoryToDelete);
         toast({
-          title: 'Usunięto kategorię',
+          title: t('toast.deleted'),
           duration: 2000,
         });
       } catch (error) {
         toast({
-          title: 'Błąd',
-          description: 'Nie udało się usunąć kategorii',
+          title: tCommon('errors.generic'),
+          description: t('toast.deleteFailed'),
           variant: 'destructive',
         });
       }
@@ -123,13 +127,13 @@ const Categories: React.FC = () => {
       const dto: UpdateCategoryDto = { active: !category.active };
       await updateCategory.mutateAsync({ id: category.id, dto });
       toast({
-        title: 'Zaktualizowano status',
+        title: t('toast.statusUpdated'),
         duration: 2000,
       });
     } catch (error) {
       toast({
-        title: 'Błąd',
-        description: 'Nie udało się zaktualizować statusu',
+        title: tCommon('errors.generic'),
+        description: t('toast.statusFailed'),
         variant: 'destructive',
       });
     }
@@ -138,8 +142,8 @@ const Categories: React.FC = () => {
   const handleSave = async () => {
     if (!formData.name.trim()) {
       toast({
-        title: 'Błąd',
-        description: 'Nazwa kategorii jest wymagana',
+        title: tCommon('errors.validationFailed'),
+        description: t('validation.nameRequired'),
         variant: 'destructive',
       });
       return;
@@ -153,7 +157,7 @@ const Categories: React.FC = () => {
           color: formData.color,
         };
         await updateCategory.mutateAsync({ id: editingCategory.id, dto });
-        toast({ title: 'Zapisano zmiany', duration: 2000 });
+        toast({ title: t('toast.updated'), duration: 2000 });
       } else {
         const dto: CreateCategoryDto = {
           name: formData.name,
@@ -162,14 +166,14 @@ const Categories: React.FC = () => {
           color: formData.color,
         };
         await createCategory.mutateAsync(dto);
-        toast({ title: 'Dodano kategorię', duration: 2000 });
+        toast({ title: t('toast.created'), duration: 2000 });
       }
       setDialogOpen(false);
       setEditingCategory(null);
     } catch (error) {
       toast({
-        title: 'Błąd',
-        description: 'Nie udało się zapisać kategorii',
+        title: tCommon('errors.generic'),
+        description: t('toast.createFailed'),
         variant: 'destructive',
       });
     }
@@ -210,7 +214,7 @@ const Categories: React.FC = () => {
                     : 'border-expense/30 text-expense'
                 )}
               >
-                {category.type === 'income' ? 'Przychód' : 'Wydatek'}
+                {category.type === 'income' ? t('type.income') : t('type.expense')}
               </Badge>
             </div>
           </div>
@@ -245,8 +249,8 @@ const Categories: React.FC = () => {
     return (
       <div className="space-y-6">
         <PageHeader
-          title="Kategorie"
-          description="Zarządzaj kategoriami przychodów i wydatków"
+          title={t('page.title')}
+          description={t('page.description')}
         />
         <div className="flex items-center justify-center py-12">
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -258,8 +262,8 @@ const Categories: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Kategorie"
-        description="Zarządzaj kategoriami przychodów i wydatków"
+        title={t('page.title')}
+        description={t('page.description')}
       >
         <Dialog open={dialogOpen} onOpenChange={(open) => {
           setDialogOpen(open);
@@ -268,27 +272,27 @@ const Categories: React.FC = () => {
           <DialogTrigger asChild>
             <Button className="gap-2" onClick={handleNew}>
               <Plus className="h-4 w-4" />
-              Nowa kategoria
+              {t('newCategory')}
             </Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
               <DialogTitle>
-                {editingCategory ? 'Edytuj kategorię' : 'Nowa kategoria'}
+                {editingCategory ? t('editCategory') : t('newCategory')}
               </DialogTitle>
             </DialogHeader>
             <div className="space-y-4 py-4">
               <div className="space-y-2">
-                <Label htmlFor="cat-name">Nazwa</Label>
+                <Label htmlFor="cat-name">{t('form.name')}</Label>
                 <Input
                   id="cat-name"
                   value={formData.name}
                   onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                  placeholder="Nazwa kategorii"
+                  placeholder={t('form.namePlaceholder')}
                 />
               </div>
               <div className="space-y-2">
-                <Label>Typ</Label>
+                <Label>{t('form.type')}</Label>
                 <Select
                   value={formData.type}
                   onValueChange={(value: 'income' | 'expense') =>
@@ -300,13 +304,13 @@ const Categories: React.FC = () => {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="income">Przychód</SelectItem>
-                    <SelectItem value="expense">Wydatek</SelectItem>
+                    <SelectItem value="income">{t('type.income')}</SelectItem>
+                    <SelectItem value="expense">{t('type.expense')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label>Ikona</Label>
+                <Label>{t('form.icon')}</Label>
                 <div className="grid grid-cols-5 gap-2">
                   {iconOptions.map((icon) => (
                     <Button
@@ -326,7 +330,7 @@ const Categories: React.FC = () => {
                 </div>
               </div>
               <div className="space-y-2">
-                <Label>Kolor</Label>
+                <Label>{t('form.color')}</Label>
                 <div className="flex gap-2 flex-wrap">
                   {colorOptions.map((color) => (
                     <button
@@ -347,11 +351,11 @@ const Categories: React.FC = () => {
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setDialogOpen(false)}>
-                Anuluj
+                {tCommon('buttons.cancel')}
               </Button>
               <Button onClick={handleSave} disabled={isSaving}>
                 {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {editingCategory ? 'Zapisz' : 'Utwórz'}
+                {editingCategory ? tCommon('buttons.save') : tCommon('buttons.create')}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -363,12 +367,12 @@ const Categories: React.FC = () => {
         <div className="space-y-4">
           <h2 className="text-lg font-medium flex items-center gap-2">
             <div className="w-3 h-3 rounded-full bg-income" />
-            Przychody ({incomeCategories.length})
+            {t('tabs.income')} ({incomeCategories.length})
           </h2>
           <div className="space-y-2">
             {incomeCategories.length === 0 ? (
               <p className="text-sm text-muted-foreground py-4">
-                Brak kategorii przychodów
+                {t('empty.title')}
               </p>
             ) : (
               incomeCategories.map((category) => (
@@ -382,12 +386,12 @@ const Categories: React.FC = () => {
         <div className="space-y-4">
           <h2 className="text-lg font-medium flex items-center gap-2">
             <div className="w-3 h-3 rounded-full bg-expense" />
-            Wydatki ({expenseCategories.length})
+            {t('tabs.expense')} ({expenseCategories.length})
           </h2>
           <div className="space-y-2">
             {expenseCategories.length === 0 ? (
               <p className="text-sm text-muted-foreground py-4">
-                Brak kategorii wydatków
+                {t('empty.title')}
               </p>
             ) : (
               expenseCategories.map((category) => (
@@ -401,9 +405,9 @@ const Categories: React.FC = () => {
       <ConfirmDialog
         open={deleteDialogOpen}
         onOpenChange={setDeleteDialogOpen}
-        title="Usuń kategorię"
-        description="Czy na pewno chcesz usunąć tę kategorię? Powiązane transakcje pozostaną bez kategorii."
-        confirmLabel="Usuń"
+        title={t('deleteCategory')}
+        description={t('deleteConfirm')}
+        confirmLabel={tCommon('buttons.delete')}
         onConfirm={confirmDelete}
         variant="destructive"
       />

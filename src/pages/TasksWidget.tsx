@@ -1,4 +1,5 @@
 import React, { useMemo, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Window } from '@tauri-apps/api/window';
 import { listen } from '@tauri-apps/api/event';
 import { useQueryClient } from '@tanstack/react-query';
@@ -10,8 +11,10 @@ import { WidgetTitleBar } from '@/components/widget/WidgetTitleBar';
 import { useTasks, useUpdateTask, taskKeys, TASKS_CHANGED_EVENT } from '@/lib/queries/tasks';
 import { toast } from '@/hooks/use-toast';
 import { ThemeProvider } from '@/contexts/ThemeContext';
+import { LanguageProvider } from '@/contexts/LanguageContext';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from '@/components/ui/toaster';
+import '@/i18n';
 
 // Create a separate QueryClient for widget window
 const queryClient = new QueryClient({
@@ -31,16 +34,17 @@ const priorityColors = {
   low: 'secondary',
 } as const;
 
-const priorityLabels = {
-  high: 'Wysoki',
-  medium: 'Średni',
-  low: 'Niski',
-};
-
 const TasksWidgetContent: React.FC = () => {
+  const { t } = useTranslation('tasks');
   const { data: tasks, isLoading } = useTasks();
   const updateTask = useUpdateTask();
   const queryClient = useQueryClient();
+
+  const priorityLabels = {
+    high: t('priority.high'),
+    medium: t('priority.medium'),
+    low: t('priority.low'),
+  };
 
   // Listen for task changes from other windows
   useEffect(() => {
@@ -79,13 +83,12 @@ const TasksWidgetContent: React.FC = () => {
         dto: { status: 'done' }
       });
       toast({
-        title: 'Zadanie ukończone',
+        title: t('toast.completed'),
         duration: 2000,
       });
     } catch {
       toast({
-        title: 'Błąd',
-        description: 'Nie udało się oznaczyć zadania',
+        title: t('toast.markFailed'),
         variant: 'destructive',
       });
     }
@@ -116,7 +119,7 @@ const TasksWidgetContent: React.FC = () => {
           </div>
         ) : todoTasks.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-muted-foreground p-4">
-            <p className="text-sm">Wszystkie zadania ukończone!</p>
+            <p className="text-sm">{t('widget.empty')}</p>
           </div>
         ) : (
           <div className="p-2 space-y-1">
@@ -132,7 +135,7 @@ const TasksWidgetContent: React.FC = () => {
                     onClick={() => handleMarkTaskDone(task.id)}
                     className="flex-shrink-0 text-muted-foreground hover:text-primary transition-colors"
                     disabled={updateTask.isPending}
-                    aria-label={`Oznacz jako ukończone: ${task.title}`}
+                    aria-label={t('aria.markComplete', { title: task.title })}
                   >
                     {updateTask.isPending ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -170,7 +173,7 @@ const TasksWidgetContent: React.FC = () => {
           onClick={handleOpenMainApp}
         >
           <ExternalLink className="h-4 w-4" />
-          Otwórz aplikację
+          {t('widget.openApp')}
         </Button>
       </div>
     </div>
@@ -182,8 +185,10 @@ const TasksWidget: React.FC = () => {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
-        <Toaster />
-        <TasksWidgetContent />
+        <LanguageProvider>
+          <Toaster />
+          <TasksWidgetContent />
+        </LanguageProvider>
       </ThemeProvider>
     </QueryClientProvider>
   );

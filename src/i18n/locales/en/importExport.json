@@ -1,0 +1,76 @@
+{
+  "page": {
+    "title": "Import / Export",
+    "description": "Manage data and backups"
+  },
+  "export": {
+    "title": "Export CSV",
+    "cardDescription": "Export transactions to CSV file",
+    "description": "Export all transactions to CSV format, which you can open in Excel or Google Sheets.",
+    "button": "Download CSV",
+    "transactions": "Transactions",
+    "categories": "Categories",
+    "dateRange": "Date Range",
+    "allTime": "All Time",
+    "dialogTitle": "Save CSV file",
+    "success": "Export completed",
+    "successDescription": "File saved: {{path}}",
+    "failed": "Export failed",
+    "exporting": "Exporting..."
+  },
+  "import": {
+    "title": "Import from HomeFinance",
+    "cardDescription": "Import data from HomeFinance app (.db)",
+    "description": "Select a HomeFinance database file to import categories and transactions.",
+    "dialogTitle": "Select HomeFinance database file",
+    "button": "Select file and import",
+    "importing": "Importing...",
+    "success": "Import completed successfully",
+    "successDescription": "Imported {{categories}} categories and {{transactions}} transactions",
+    "successWithWarnings": "Import completed with errors",
+    "failed": "Import failed",
+    "results": {
+      "title": "Import completed",
+      "titleError": "Import errors",
+      "imported": "Imported",
+      "skipped": "Skipped",
+      "errors": "Errors"
+    },
+    "csv": {
+      "title": "Import from CSV",
+      "description": "Import transactions from CSV file",
+      "button": "Select File"
+    }
+  },
+  "backup": {
+    "title": "Backup",
+    "cardDescription": "Create backup of all data",
+    "create": "Create backup",
+    "dialogTitle": "Save backup",
+    "lastBackup": "Last backup",
+    "noBackup": "None",
+    "createSuccess": "Backup created",
+    "successDescription": "Backup saved ({{size}})",
+    "createFailed": "Backup failed",
+    "creating": "Creating backup..."
+  },
+  "restore": {
+    "title": "Restore",
+    "cardDescription": "Restore data from backup",
+    "warning": "Warning!",
+    "warningDescription": "Restoring data from a backup will overwrite all current data. This operation is irreversible.",
+    "button": "Select file and restore",
+    "restoring": "Restoring...",
+    "dialogTitle": "Select backup file",
+    "confirmTitle": "Confirm data restore",
+    "confirmDescription": "Are you sure you want to restore data from the backup? This will overwrite all current data and cannot be undone.",
+    "confirmButton": "Restore data",
+    "success": "Restore completed",
+    "successDescription": "Data restored from backup. Application will refresh.",
+    "failed": "Restore failed"
+  },
+  "info": {
+    "title": "About data storage",
+    "description": "All data is stored locally on your computer. We recommend creating regular backups to avoid data loss. You can also sync the backup folder with a cloud service (e.g. Dropbox, Google Drive)."
+  }
+}

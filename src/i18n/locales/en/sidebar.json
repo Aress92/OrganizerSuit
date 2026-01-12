@@ -1,0 +1,19 @@
+{
+  "groups": {
+    "management": "Management",
+    "finance": "Finance"
+  },
+  "links": {
+    "dashboard": "Dashboard",
+    "dayPlan": "Day Plan",
+    "tasks": "Tasks",
+    "projects": "Projects",
+    "notes": "Notes",
+    "transactions": "Transactions",
+    "categories": "Categories",
+    "budgets": "Budgets",
+    "reports": "Reports",
+    "importExport": "Import/Export",
+    "settings": "Settings"
+  }
+}

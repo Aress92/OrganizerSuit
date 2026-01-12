@@ -1,5 +1,6 @@
 import React from 'react';
 import { useLocation, Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   LayoutDashboard,
   CalendarDays,
@@ -13,6 +14,7 @@ import {
   Download,
   Settings,
   ChevronRight,
+  LucideIcon,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -32,54 +34,63 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
-import { cn } from '@/lib/utils';
 
-const mainItems = [
-  { title: 'Dashboard', url: '/', icon: LayoutDashboard },
+interface NavItemType {
+  titleKey: string;
+  url: string;
+  icon: LucideIcon;
+}
+
+const mainItems: NavItemType[] = [
+  { titleKey: 'links.dashboard', url: '/', icon: LayoutDashboard },
 ];
 
-const managementItems = [
-  { title: 'Plan dnia', url: '/day-plan', icon: CalendarDays },
-  { title: 'Zadania', url: '/tasks', icon: CheckSquare },
-  { title: 'Projekty', url: '/projects', icon: FolderKanban },
-  { title: 'Notatki', url: '/notes', icon: FileText },
+const managementItems: NavItemType[] = [
+  { titleKey: 'links.dayPlan', url: '/day-plan', icon: CalendarDays },
+  { titleKey: 'links.tasks', url: '/tasks', icon: CheckSquare },
+  { titleKey: 'links.projects', url: '/projects', icon: FolderKanban },
+  { titleKey: 'links.notes', url: '/notes', icon: FileText },
 ];
 
-const financeItems = [
-  { title: 'Transakcje', url: '/transactions', icon: ArrowRightLeft },
-  { title: 'Kategorie', url: '/categories', icon: Tags },
-  { title: 'Budżety', url: '/budgets', icon: PiggyBank },
-  { title: 'Raporty', url: '/reports', icon: BarChart3 },
+const financeItems: NavItemType[] = [
+  { titleKey: 'links.transactions', url: '/transactions', icon: ArrowRightLeft },
+  { titleKey: 'links.categories', url: '/categories', icon: Tags },
+  { titleKey: 'links.budgets', url: '/budgets', icon: PiggyBank },
+  { titleKey: 'links.reports', url: '/reports', icon: BarChart3 },
 ];
 
-const otherItems = [
-  { title: 'Import/Export', url: '/import-export', icon: Download },
-  { title: 'Ustawienia', url: '/settings', icon: Settings },
+const otherItems: NavItemType[] = [
+  { titleKey: 'links.importExport', url: '/import-export', icon: Download },
+  { titleKey: 'links.settings', url: '/settings', icon: Settings },
 ];
 
 export const AppSidebar: React.FC = () => {
   const location = useLocation();
   const { state } = useSidebar();
+  const { t } = useTranslation('sidebar');
   const isCollapsed = state === 'collapsed';
 
   const isActive = (url: string) => location.pathname === url;
-  const isGroupActive = (items: typeof managementItems) => 
+  const isGroupActive = (items: NavItemType[]) =>
     items.some(item => location.pathname === item.url);
 
-  const NavItem = ({ item }: { item: typeof mainItems[0] }) => (
-    <SidebarMenuItem>
-      <SidebarMenuButton
-        asChild
-        isActive={isActive(item.url)}
-        tooltip={isCollapsed ? item.title : undefined}
-      >
-        <Link to={item.url}>
-          <item.icon className="h-4 w-4" />
-          <span>{item.title}</span>
-        </Link>
-      </SidebarMenuButton>
-    </SidebarMenuItem>
-  );
+  const NavItem = ({ item }: { item: NavItemType }) => {
+    const title = t(item.titleKey);
+    return (
+      <SidebarMenuItem>
+        <SidebarMenuButton
+          asChild
+          isActive={isActive(item.url)}
+          tooltip={isCollapsed ? title : undefined}
+        >
+          <Link to={item.url}>
+            <item.icon className="h-4 w-4" />
+            <span>{title}</span>
+          </Link>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    );
+  };
 
   return (
     <Sidebar collapsible="icon" className="border-r border-sidebar-border">
@@ -112,7 +123,7 @@ export const AppSidebar: React.FC = () => {
           <SidebarGroup>
             <CollapsibleTrigger asChild>
               <SidebarGroupLabel className="cursor-pointer hover:bg-sidebar-accent/50 rounded-md transition-colors">
-                <span>Zarządzanie</span>
+                <span>{t('groups.management')}</span>
                 <ChevronRight className="ml-auto h-4 w-4 transition-transform group-data-[state=open]/collapsible:rotate-90" />
               </SidebarGroupLabel>
             </CollapsibleTrigger>
@@ -132,7 +143,7 @@ export const AppSidebar: React.FC = () => {
           <SidebarGroup>
             <CollapsibleTrigger asChild>
               <SidebarGroupLabel className="cursor-pointer hover:bg-sidebar-accent/50 rounded-md transition-colors">
-                <span>Finanse</span>
+                <span>{t('groups.finance')}</span>
                 <ChevronRight className="ml-auto h-4 w-4 transition-transform group-data-[state=open]/collapsible:rotate-90" />
               </SidebarGroupLabel>
             </CollapsibleTrigger>

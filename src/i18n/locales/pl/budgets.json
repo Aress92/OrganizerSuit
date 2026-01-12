@@ -1,0 +1,65 @@
+{
+  "page": {
+    "title": "Budżety",
+    "description": "Kontroluj wydatki w ramach kategorii"
+  },
+  "addBudget": "Dodaj budżet",
+  "editBudget": "Edytuj budżet",
+  "newBudget": "Nowy budżet",
+  "deleteBudget": "Usuń budżet",
+  "deleteConfirm": "Czy na pewno chcesz usunąć ten budżet?",
+  "form": {
+    "category": "Kategoria",
+    "selectCategory": "Wybierz kategorię",
+    "allCategories": "Ogólny",
+    "allExpenses": "Ogólny (wszystkie wydatki)",
+    "limit": "Limit",
+    "limitWithCurrency": "Limit (PLN)",
+    "limitPlaceholder": "0.00",
+    "budgetFor": "Budżet dla:",
+    "period": "Okres",
+    "periodMonthly": "Miesięczny",
+    "periodYearly": "Roczny"
+  },
+  "monthlyOverview": {
+    "title": "Bilans miesiąca",
+    "income": "Przychody",
+    "expense": "Wydatki",
+    "balance": "Bilans",
+    "available": "Dostępne z budżetu ({{limit}}):",
+    "totalAvailable": "Razem dostępne (budżet + przychody):"
+  },
+  "summary": {
+    "title": "Podsumowanie miesiąca",
+    "used": "Wykorzystano",
+    "exceeded": "Przekroczono budżet o {{amount}}",
+    "remaining": "Pozostało {{amount}}"
+  },
+  "card": {
+    "spent": "Wydano",
+    "of": "z",
+    "remaining": "Pozostało",
+    "exceeded": "Przekroczono o {{amount}}"
+  },
+  "status": {
+    "onTrack": "W normie",
+    "warning": "Uwaga",
+    "exceeded": "Przekroczony"
+  },
+  "empty": {
+    "title": "Brak budżetów",
+    "noForMonth": "Nie masz budżetów dla tego miesiąca",
+    "description": "Dodaj budżet, aby kontrolować swoje wydatki w wybranych kategoriach"
+  },
+  "toast": {
+    "created": "Dodano budżet",
+    "updated": "Zaktualizowano budżet",
+    "deleted": "Usunięto budżet",
+    "createFailed": "Nie udało się utworzyć budżetu",
+    "updateFailed": "Nie udało się zaktualizować budżetu",
+    "deleteFailed": "Nie udało się usunąć budżetu"
+  },
+  "validation": {
+    "limitRequired": "Limit musi być większy od 0"
+  }
+}

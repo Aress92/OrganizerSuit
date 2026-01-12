@@ -1,0 +1,59 @@
+{
+  "page": {
+    "title": "Ustawienia",
+    "description": "Dostosuj aplikację do swoich potrzeb"
+  },
+  "general": {
+    "title": "Ustawienia ogólne",
+    "description": "Podstawowe preferencje aplikacji",
+    "theme": "Motyw",
+    "themeLight": "Jasny",
+    "themeDark": "Ciemny",
+    "language": "Język",
+    "currency": "Waluta",
+    "dateFormat": "Format daty",
+    "firstDayOfWeek": "Pierwszy dzień tygodnia"
+  },
+  "languages": {
+    "pl": "Polski",
+    "en": "English"
+  },
+  "currencies": {
+    "PLN": "PLN - Polski złoty",
+    "EUR": "EUR - Euro",
+    "USD": "USD - Dolar amerykański",
+    "GBP": "GBP - Funt brytyjski"
+  },
+  "weekDays": {
+    "monday": "Poniedziałek",
+    "sunday": "Niedziela"
+  },
+  "data": {
+    "title": "Dane",
+    "description": "Informacje o przechowywaniu danych",
+    "dbPath": "Ścieżka do bazy danych",
+    "dbSize": "Rozmiar",
+    "lastBackup": "Ostatni backup",
+    "noBackup": "Brak",
+    "appVersion": "Wersja aplikacji",
+    "autoBackup": "Automatyczne backupy",
+    "autoBackupDescription": "Twórz kopię zapasową co 24 godziny",
+    "clearDatabase": "Wyczyść bazę danych",
+    "clearDatabaseDescription": "Usuń wszystkie dane (zadania, projekty, transakcje, kategorie)",
+    "clearButton": "Wyczyść"
+  },
+  "clearDialog": {
+    "title": "Wyczyść bazę danych",
+    "description": "Czy na pewno chcesz usunąć wszystkie dane? Ta operacja jest nieodwracalna. Zalecamy wykonanie kopii zapasowej przed kontynuowaniem.",
+    "confirm": "Wyczyść wszystko"
+  },
+  "toast": {
+    "saved": "Zapisano ustawienia",
+    "saveFailed": "Nie udało się zapisać ustawień",
+    "loadFailed": "Nie udało się wczytać ustawień",
+    "dbCleared": "Baza danych wyczyszczona",
+    "dbClearedDescription": "Wszystkie dane zostały usunięte",
+    "clearFailed": "Nie udało się wyczyścić bazy danych"
+  },
+  "saveButton": "Zapisz ustawienia"
+}

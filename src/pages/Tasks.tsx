@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { listen } from '@tauri-apps/api/event';
 import { useQueryClient } from '@tanstack/react-query';
 import { Plus, Pencil, Trash2, Search, Loader2, CheckSquare, Square } from 'lucide-react';
@@ -42,18 +43,6 @@ import { toast } from '@/hooks/use-toast';
 import { taskSchema } from '@/lib/validations';
 import { useKeyboardShortcuts } from '@/hooks/use-keyboard-shortcuts';
 
-const statusLabels = {
-  todo: 'Do zrobienia',
-  in_progress: 'W trakcie',
-  done: 'Zrobione',
-};
-
-const priorityLabels = {
-  low: 'Niski',
-  medium: 'Średni',
-  high: 'Wysoki',
-};
-
 const statusColors = {
   todo: 'destructive',
   in_progress: 'warning',
@@ -65,11 +54,6 @@ const priorityColors = {
   medium: 'default',
   high: 'destructive',
 } as const;
-
-const formatDate = (dateStr: string | null) => {
-  if (!dateStr) return '—';
-  return new Date(dateStr).toLocaleDateString('pl-PL');
-};
 
 interface TaskFormData {
   title: string;
@@ -90,12 +74,33 @@ const emptyFormData: TaskFormData = {
 };
 
 const Tasks: React.FC = () => {
+  const { t } = useTranslation('tasks');
+  const { t: tCommon } = useTranslation('common');
+
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [taskToDelete, setTaskToDelete] = useState<string | null>(null);
   const [formData, setFormData] = useState<TaskFormData>(emptyFormData);
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+
+  // Translated labels
+  const statusLabels = {
+    todo: t('status.todo'),
+    in_progress: t('status.in_progress'),
+    done: t('status.done'),
+  };
+
+  const priorityLabels = {
+    low: t('priority.low'),
+    medium: t('priority.medium'),
+    high: t('priority.high'),
+  };
+
+  const formatDate = (dateStr: string | null) => {
+    if (!dateStr) return '—';
+    return new Date(dateStr).toLocaleDateString();
+  };
 
   // Bulk selection
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -157,13 +162,13 @@ const Tasks: React.FC = () => {
       try {
         await deleteTask.mutateAsync(taskToDelete);
         toast({
-          title: 'Usunięto zadanie',
+          title: t('toast.deleted'),
           duration: 2000,
         });
       } catch (error) {
         toast({
-          title: 'Błąd',
-          description: 'Nie udało się usunąć zadania',
+          title: tCommon('errors.generic'),
+          description: t('toast.deleteFailed'),
           variant: 'destructive',
         });
       }
@@ -208,14 +213,14 @@ const Tasks: React.FC = () => {
       await Promise.all(deletePromises);
 
       toast({
-        title: `Usunięto ${selectedIds.size} zadań`,
+        title: t('toast.bulkDeleted', { count: selectedIds.size }),
         duration: 2000,
       });
       setSelectedIds(new Set());
     } catch (error) {
       toast({
-        title: 'Błąd',
-        description: 'Nie udało się usunąć niektórych zadań',
+        title: tCommon('errors.generic'),
+        description: t('toast.deleteFailed'),
         variant: 'destructive',
       });
     } finally {
@@ -236,8 +241,8 @@ const Tasks: React.FC = () => {
       });
       setFormErrors(errors);
       toast({
-        title: 'Błąd walidacji',
-        description: result.error.errors[0]?.message || 'Sprawdź formularz',
+        title: tCommon('errors.validationFailed'),
+        description: result.error.errors[0]?.message || tCommon('errors.checkForm'),
         variant: 'destructive',
       });
       return;
@@ -256,7 +261,7 @@ const Tasks: React.FC = () => {
           description: formData.description || undefined,
         };
         await updateTask.mutateAsync({ id: selectedTask.id, dto });
-        toast({ title: 'Zapisano zmiany', duration: 2000 });
+        toast({ title: t('toast.updated'), duration: 2000 });
       } else {
         const dto: CreateTaskDto = {
           title: formData.title,
@@ -267,13 +272,13 @@ const Tasks: React.FC = () => {
           description: formData.description || undefined,
         };
         await createTask.mutateAsync(dto);
-        toast({ title: 'Dodano zadanie', duration: 2000 });
+        toast({ title: t('toast.created'), duration: 2000 });
       }
       setSheetOpen(false);
     } catch (error) {
       toast({
-        title: 'Błąd',
-        description: 'Nie udało się zapisać zadania',
+        title: tCommon('errors.generic'),
+        description: t('toast.updateFailed'),
         variant: 'destructive',
       });
     }
@@ -310,15 +315,18 @@ const Tasks: React.FC = () => {
       key: 'n',
       ctrlKey: true,
       handler: handleShortcutNewTask,
-      description: 'Nowe zadanie',
+      description: t('newTask'),
     },
   ], !sheetOpen && !deleteDialogOpen);
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Zadania"
-        description={`${tasks.length} zadań, ${tasks.filter(t => t.status === 'done').length} ukończonych`}
+        title={t('page.title')}
+        description={t('page.descriptionWithCounts', {
+          count: tasks.length,
+          completed: tasks.filter(t => t.status === 'done').length
+        })}
       >
         <div className="flex items-center gap-2">
           {selectedIds.size > 0 && (
@@ -333,14 +341,14 @@ const Tasks: React.FC = () => {
               ) : (
                 <Trash2 className="h-4 w-4" />
               )}
-              Usuń ({selectedIds.size})
+              {t('bulkDelete', { count: selectedIds.size })}
             </Button>
           )}
           <Tooltip>
             <TooltipTrigger asChild>
               <Button onClick={handleNewTask} className="gap-2">
                 <Plus className="h-4 w-4" />
-                Dodaj zadanie
+                {t('addTask')}
               </Button>
             </TooltipTrigger>
             <TooltipContent>Ctrl+N</TooltipContent>
@@ -352,41 +360,41 @@ const Tasks: React.FC = () => {
         <div className="flex items-center gap-2 flex-1 min-w-[200px]" role="search">
           <Search className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
           <Input
-            placeholder="Szukaj zadań..."
+            placeholder={t('filters.search')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="h-8"
-            aria-label="Szukaj zadań"
+            aria-label={t('aria.searchTasks')}
           />
         </div>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
           <SelectTrigger className="w-[140px] h-8">
-            <SelectValue placeholder="Status" />
+            <SelectValue placeholder={t('filters.status')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Wszystkie</SelectItem>
-            <SelectItem value="todo">Do zrobienia</SelectItem>
-            <SelectItem value="in_progress">W trakcie</SelectItem>
-            <SelectItem value="done">Zrobione</SelectItem>
+            <SelectItem value="all">{t('filters.all')}</SelectItem>
+            <SelectItem value="todo">{t('status.todo')}</SelectItem>
+            <SelectItem value="in_progress">{t('status.in_progress')}</SelectItem>
+            <SelectItem value="done">{t('status.done')}</SelectItem>
           </SelectContent>
         </Select>
         <Select value={priorityFilter} onValueChange={setPriorityFilter}>
           <SelectTrigger className="w-[130px] h-8">
-            <SelectValue placeholder="Priorytet" />
+            <SelectValue placeholder={t('priority.label')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Wszystkie</SelectItem>
-            <SelectItem value="low">Niski</SelectItem>
-            <SelectItem value="medium">Średni</SelectItem>
-            <SelectItem value="high">Wysoki</SelectItem>
+            <SelectItem value="all">{t('filters.all')}</SelectItem>
+            <SelectItem value="low">{t('priority.low')}</SelectItem>
+            <SelectItem value="medium">{t('priority.medium')}</SelectItem>
+            <SelectItem value="high">{t('priority.high')}</SelectItem>
           </SelectContent>
         </Select>
         <Select value={projectFilter} onValueChange={setProjectFilter}>
           <SelectTrigger className="w-[160px] h-8">
-            <SelectValue placeholder="Projekt" />
+            <SelectValue placeholder={t('form.project')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Wszystkie</SelectItem>
+            <SelectItem value="all">{t('filters.all')}</SelectItem>
             {projects.map(project => (
               <SelectItem key={project.id} value={project.id}>
                 {project.name}
@@ -396,13 +404,13 @@ const Tasks: React.FC = () => {
         </Select>
         <Select value={dueDateFilter} onValueChange={setDueDateFilter}>
           <SelectTrigger className="w-[140px] h-8">
-            <SelectValue placeholder="Termin" />
+            <SelectValue placeholder={t('form.dueDate')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Wszystkie</SelectItem>
-            <SelectItem value="today">Dziś</SelectItem>
-            <SelectItem value="week">Ten tydzień</SelectItem>
-            <SelectItem value="overdue">Opóźnione</SelectItem>
+            <SelectItem value="all">{t('filters.all')}</SelectItem>
+            <SelectItem value="today">{t('filters.today')}</SelectItem>
+            <SelectItem value="week">{t('filters.thisWeek')}</SelectItem>
+            <SelectItem value="overdue">{t('filters.overdue')}</SelectItem>
           </SelectContent>
         </Select>
       </FilterBar>
@@ -412,7 +420,7 @@ const Tasks: React.FC = () => {
           {isLoading ? (
             <LoadingState variant="table" count={5} />
           ) : (
-            <Table aria-label="Lista zadań">
+            <Table aria-label={t('aria.taskList')}>
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-10" scope="col">
@@ -421,7 +429,7 @@ const Tasks: React.FC = () => {
                       size="icon"
                       className="h-6 w-6"
                       onClick={toggleSelectAll}
-                      aria-label={selectedIds.size === filteredTasks.length ? 'Odznacz wszystkie' : 'Zaznacz wszystkie'}
+                      aria-label={selectedIds.size === filteredTasks.length ? t('aria.deselectAll') : t('aria.selectAll')}
                     >
                       {selectedIds.size === filteredTasks.length && filteredTasks.length > 0 ? (
                         <CheckSquare className="h-4 w-4" />
@@ -430,21 +438,19 @@ const Tasks: React.FC = () => {
                       )}
                     </Button>
                   </TableHead>
-                  <TableHead className="w-[35%]" scope="col">Tytuł</TableHead>
-                  <TableHead scope="col">Status</TableHead>
-                  <TableHead scope="col">Priorytet</TableHead>
-                  <TableHead scope="col">Projekt</TableHead>
-                  <TableHead scope="col">Termin</TableHead>
-                  <TableHead className="text-right" scope="col">Akcje</TableHead>
+                  <TableHead className="w-[35%]" scope="col">{t('table.title')}</TableHead>
+                  <TableHead scope="col">{t('table.status')}</TableHead>
+                  <TableHead scope="col">{t('table.priority')}</TableHead>
+                  <TableHead scope="col">{t('table.project')}</TableHead>
+                  <TableHead scope="col">{t('table.dueDate')}</TableHead>
+                  <TableHead className="text-right" scope="col">{t('table.actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredTasks.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
-                      {tasks.length === 0
-                        ? 'Brak zadań. Kliknij "Dodaj zadanie" aby utworzyć pierwsze.'
-                        : 'Brak zadań spełniających kryteria'}
+                      {tasks.length === 0 ? t('empty.noTasks') : t('empty.noMatch')}
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -456,7 +462,7 @@ const Tasks: React.FC = () => {
                           size="icon"
                           className="h-6 w-6"
                           onClick={() => toggleSelect(task.id)}
-                          aria-label={selectedIds.has(task.id) ? 'Odznacz' : 'Zaznacz'}
+                          aria-label={selectedIds.has(task.id) ? t('aria.deselect') : t('aria.select')}
                         >
                           {selectedIds.has(task.id) ? (
                             <CheckSquare className="h-4 w-4 text-primary" />
@@ -483,13 +489,13 @@ const Tasks: React.FC = () => {
                         {formatDate(task.dueDate)}
                       </TableCell>
                       <TableCell className="text-right">
-                        <div className="flex justify-end gap-1" role="group" aria-label="Akcje zadania">
+                        <div className="flex justify-end gap-1" role="group" aria-label={t('aria.taskActions')}>
                           <Button
                             variant="ghost"
                             size="icon"
                             className="h-8 w-8"
                             onClick={() => handleEdit(task)}
-                            aria-label={`Edytuj zadanie: ${task.title}`}
+                            aria-label={t('aria.editTask', { title: task.title })}
                           >
                             <Pencil className="h-4 w-4" aria-hidden="true" />
                           </Button>
@@ -498,7 +504,7 @@ const Tasks: React.FC = () => {
                             size="icon"
                             className="h-8 w-8 text-destructive"
                             onClick={() => handleDelete(task.id)}
-                            aria-label={`Usuń zadanie: ${task.title}`}
+                            aria-label={t('aria.deleteTask', { title: task.title })}
                           >
                             <Trash2 className="h-4 w-4" aria-hidden="true" />
                           </Button>
@@ -518,17 +524,17 @@ const Tasks: React.FC = () => {
         <SheetContent className="w-[400px] sm:w-[540px]">
           <SheetHeader>
             <SheetTitle>
-              {selectedTask ? 'Edytuj zadanie' : 'Nowe zadanie'}
+              {selectedTask ? t('editTask') : t('newTask')}
             </SheetTitle>
           </SheetHeader>
           <div className="space-y-4 py-6">
             <div className="space-y-2">
-              <Label htmlFor="task-title">Tytuł *</Label>
+              <Label htmlFor="task-title">{t('form.titleRequired')}</Label>
               <Input
                 id="task-title"
                 value={formData.title}
                 onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
-                placeholder="Nazwa zadania"
+                placeholder={t('form.titlePlaceholder')}
                 aria-invalid={!!formErrors.title}
                 aria-describedby={formErrors.title ? 'task-title-error' : undefined}
                 className={formErrors.title ? 'border-destructive' : ''}
@@ -539,7 +545,7 @@ const Tasks: React.FC = () => {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Status</Label>
+                <Label>{t('form.status')}</Label>
                 <Select
                   value={formData.status}
                   onValueChange={(value: 'todo' | 'in_progress' | 'done') =>
@@ -550,14 +556,14 @@ const Tasks: React.FC = () => {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="todo">Do zrobienia</SelectItem>
-                    <SelectItem value="in_progress">W trakcie</SelectItem>
-                    <SelectItem value="done">Zrobione</SelectItem>
+                    <SelectItem value="todo">{t('status.todo')}</SelectItem>
+                    <SelectItem value="in_progress">{t('status.in_progress')}</SelectItem>
+                    <SelectItem value="done">{t('status.done')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label>Priorytet</Label>
+                <Label>{t('priority.label')}</Label>
                 <Select
                   value={formData.priority}
                   onValueChange={(value: 'low' | 'medium' | 'high') =>
@@ -568,15 +574,15 @@ const Tasks: React.FC = () => {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="low">Niski</SelectItem>
-                    <SelectItem value="medium">Średni</SelectItem>
-                    <SelectItem value="high">Wysoki</SelectItem>
+                    <SelectItem value="low">{t('priority.low')}</SelectItem>
+                    <SelectItem value="medium">{t('priority.medium')}</SelectItem>
+                    <SelectItem value="high">{t('priority.high')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             </div>
             <div className="space-y-2">
-              <Label>Projekt</Label>
+              <Label>{t('form.project')}</Label>
               <Select
                 value={formData.projectId || 'none'}
                 onValueChange={(value) =>
@@ -584,10 +590,10 @@ const Tasks: React.FC = () => {
                 }
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Wybierz projekt" />
+                  <SelectValue placeholder={t('form.selectProject')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">Bez projektu</SelectItem>
+                  <SelectItem value="none">{t('form.noProject')}</SelectItem>
                   {projects.map(project => (
                     <SelectItem key={project.id} value={project.id}>
                       {project.name}
@@ -597,7 +603,7 @@ const Tasks: React.FC = () => {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="task-date">Termin</Label>
+              <Label htmlFor="task-date">{t('form.dueDate')}</Label>
               <Input
                 id="task-date"
                 type="date"
@@ -606,23 +612,23 @@ const Tasks: React.FC = () => {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="task-desc">Opis</Label>
+              <Label htmlFor="task-desc">{t('form.description')}</Label>
               <Textarea
                 id="task-desc"
                 value={formData.description}
                 onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
-                placeholder="Szczegóły zadania..."
+                placeholder={t('form.descriptionPlaceholder')}
                 rows={4}
               />
             </div>
           </div>
           <SheetFooter>
             <Button variant="outline" onClick={() => setSheetOpen(false)}>
-              Anuluj
+              {tCommon('buttons.cancel')}
             </Button>
             <Button onClick={handleSave} disabled={isSaving}>
               {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {selectedTask ? 'Zapisz' : 'Dodaj'}
+              {selectedTask ? tCommon('buttons.save') : tCommon('buttons.create')}
             </Button>
           </SheetFooter>
         </SheetContent>
@@ -631,9 +637,9 @@ const Tasks: React.FC = () => {
       <ConfirmDialog
         open={deleteDialogOpen}
         onOpenChange={setDeleteDialogOpen}
-        title="Usuń zadanie"
-        description="Czy na pewno chcesz usunąć to zadanie? Tej operacji nie można cofnąć."
-        confirmLabel="Usuń"
+        title={t('deleteTask')}
+        description={t('deleteConfirm')}
+        confirmLabel={tCommon('buttons.delete')}
         onConfirm={confirmDelete}
         variant="destructive"
       />
@@ -641,9 +647,9 @@ const Tasks: React.FC = () => {
       <ConfirmDialog
         open={bulkDeleteDialogOpen}
         onOpenChange={setBulkDeleteDialogOpen}
-        title={`Usuń ${selectedIds.size} zadań`}
-        description={`Czy na pewno chcesz usunąć ${selectedIds.size} zaznaczonych zadań? Tej operacji nie można cofnąć.`}
-        confirmLabel={isBulkDeleting ? 'Usuwanie...' : 'Usuń wszystkie'}
+        title={t('bulkDeleteTitle', { count: selectedIds.size })}
+        description={t('bulkDeleteConfirm', { count: selectedIds.size })}
+        confirmLabel={isBulkDeleting ? t('bulkDeleting') : t('bulkDeleteButton')}
         onConfirm={handleBulkDelete}
         variant="destructive"
       />

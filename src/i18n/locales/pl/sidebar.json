@@ -1,0 +1,19 @@
+{
+  "groups": {
+    "management": "Zarządzanie",
+    "finance": "Finanse"
+  },
+  "links": {
+    "dashboard": "Dashboard",
+    "dayPlan": "Plan dnia",
+    "tasks": "Zadania",
+    "projects": "Projekty",
+    "notes": "Notatki",
+    "transactions": "Transakcje",
+    "categories": "Kategorie",
+    "budgets": "Budżety",
+    "reports": "Raporty",
+    "importExport": "Import/Export",
+    "settings": "Ustawienia"
+  }
+}

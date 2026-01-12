@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -15,9 +16,11 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from '@/hooks/use-toast';
-import { Moon, Sun, Database, Info, Loader2, Trash2 } from 'lucide-react';
+import { Moon, Sun, Database, Info, Loader2, Trash2, Globe } from 'lucide-react';
 import { api, AppInfo } from '@/lib/tauri-api';
+import type { SupportedLanguage } from '@/i18n';
 
 interface UserSettings {
   currency: string;
@@ -34,7 +37,9 @@ const defaultSettings: UserSettings = {
 };
 
 const Settings: React.FC = () => {
+  const { t } = useTranslation('settings');
   const { theme, toggleTheme } = useTheme();
+  const { language, setLanguage } = useLanguage();
   const [appInfo, setAppInfo] = useState<AppInfo | null>(null);
   const [settings, setSettings] = useState<UserSettings>(defaultSettings);
   const [isLoading, setIsLoading] = useState(true);
@@ -67,8 +72,7 @@ const Settings: React.FC = () => {
       } catch (error) {
         console.error('Failed to load settings:', error);
         toast({
-          title: 'Błąd',
-          description: 'Nie udało się wczytać ustawień',
+          title: t('toast.loadFailed'),
           variant: 'destructive',
         });
       } finally {
@@ -77,7 +81,7 @@ const Settings: React.FC = () => {
     };
 
     loadData();
-  }, []);
+  }, [t]);
 
   const handleSave = async () => {
     setIsSaving(true);
@@ -90,14 +94,13 @@ const Settings: React.FC = () => {
       ]);
 
       toast({
-        title: 'Zapisano ustawienia',
+        title: t('toast.saved'),
         duration: 2000,
       });
     } catch (error) {
       console.error('Failed to save settings:', error);
       toast({
-        title: 'Błąd',
-        description: 'Nie udało się zapisać ustawień',
+        title: t('toast.saveFailed'),
         variant: 'destructive',
       });
     } finally {
@@ -110,8 +113,8 @@ const Settings: React.FC = () => {
     try {
       await api.clearDatabase();
       toast({
-        title: 'Baza danych wyczyszczona',
-        description: 'Wszystkie dane zostały usunięte',
+        title: t('toast.dbCleared'),
+        description: t('toast.dbClearedDescription'),
         duration: 3000,
       });
       // Refresh app info
@@ -120,13 +123,24 @@ const Settings: React.FC = () => {
     } catch (error) {
       console.error('Failed to clear database:', error);
       toast({
-        title: 'Błąd',
-        description: 'Nie udało się wyczyścić bazy danych',
+        title: t('toast.clearFailed'),
         variant: 'destructive',
       });
     } finally {
       setIsClearing(false);
       setClearDbDialogOpen(false);
+    }
+  };
+
+  const handleLanguageChange = async (newLang: string) => {
+    try {
+      await setLanguage(newLang as SupportedLanguage);
+    } catch (error) {
+      console.error('Failed to change language:', error);
+      toast({
+        title: t('toast.saveFailed'),
+        variant: 'destructive',
+      });
     }
   };
 
@@ -137,30 +151,32 @@ const Settings: React.FC = () => {
   };
 
   const formatBackupDate = (dateStr: string | null): string => {
-    if (!dateStr) return 'Brak';
-    return new Date(dateStr).toLocaleString('pl-PL');
+    if (!dateStr) return t('data.noBackup');
+    const locale = language === 'pl' ? 'pl-PL' : 'en-US';
+    return new Date(dateStr).toLocaleString(locale);
   };
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Ustawienia"
-        description="Dostosuj aplikację do swoich potrzeb"
+        title={t('page.title')}
+        description={t('page.description')}
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* General Settings */}
         <Card>
           <CardHeader>
-            <CardTitle>Ustawienia ogólne</CardTitle>
-            <CardDescription>Podstawowe preferencje aplikacji</CardDescription>
+            <CardTitle>{t('general.title')}</CardTitle>
+            <CardDescription>{t('general.description')}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
+            {/* Theme Toggle */}
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
-                <Label>Motyw</Label>
+                <Label>{t('general.theme')}</Label>
                 <p className="text-sm text-muted-foreground">
-                  Przełącz między trybem jasnym a ciemnym
+                  {theme === 'dark' ? t('general.themeDark') : t('general.themeLight')}
                 </p>
               </div>
               <Button
@@ -177,6 +193,26 @@ const Settings: React.FC = () => {
               </Button>
             </div>
 
+            {/* Language Selector */}
+            <div className="space-y-2">
+              <Label className="flex items-center gap-2">
+                <Globe className="h-4 w-4" />
+                {t('general.language')}
+              </Label>
+              <Select
+                value={language}
+                onValueChange={handleLanguageChange}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="pl">{t('languages.pl')}</SelectItem>
+                  <SelectItem value="en">{t('languages.en')}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
             {isLoading ? (
               <div className="space-y-4">
                 <Skeleton className="h-10 w-full" />
@@ -186,7 +222,7 @@ const Settings: React.FC = () => {
             ) : (
               <>
                 <div className="space-y-2">
-                  <Label>Waluta domyślna</Label>
+                  <Label>{t('general.currency')}</Label>
                   <Select
                     value={settings.currency}
                     onValueChange={(value) => setSettings(s => ({ ...s, currency: value }))}
@@ -195,16 +231,16 @@ const Settings: React.FC = () => {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="PLN">PLN - Polski złoty</SelectItem>
-                      <SelectItem value="EUR">EUR - Euro</SelectItem>
-                      <SelectItem value="USD">USD - Dolar amerykański</SelectItem>
-                      <SelectItem value="GBP">GBP - Funt brytyjski</SelectItem>
+                      <SelectItem value="PLN">{t('currencies.PLN')}</SelectItem>
+                      <SelectItem value="EUR">{t('currencies.EUR')}</SelectItem>
+                      <SelectItem value="USD">{t('currencies.USD')}</SelectItem>
+                      <SelectItem value="GBP">{t('currencies.GBP')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Format daty</Label>
+                  <Label>{t('general.dateFormat')}</Label>
                   <Select
                     value={settings.dateFormat}
                     onValueChange={(value) => setSettings(s => ({ ...s, dateFormat: value }))}
@@ -221,7 +257,7 @@ const Settings: React.FC = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Pierwszy dzień tygodnia</Label>
+                  <Label>{t('general.firstDayOfWeek')}</Label>
                   <Select
                     value={settings.firstDayOfWeek}
                     onValueChange={(value) => setSettings(s => ({ ...s, firstDayOfWeek: value }))}
@@ -230,8 +266,8 @@ const Settings: React.FC = () => {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="monday">Poniedziałek</SelectItem>
-                      <SelectItem value="sunday">Niedziela</SelectItem>
+                      <SelectItem value="monday">{t('weekDays.monday')}</SelectItem>
+                      <SelectItem value="sunday">{t('weekDays.sunday')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -245,9 +281,9 @@ const Settings: React.FC = () => {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Database className="h-5 w-5" />
-              Dane
+              {t('data.title')}
             </CardTitle>
-            <CardDescription>Informacje o przechowywaniu danych</CardDescription>
+            <CardDescription>{t('data.description')}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             {isLoading ? (
@@ -259,19 +295,19 @@ const Settings: React.FC = () => {
             ) : (
               <>
                 <div className="space-y-2">
-                  <Label>Ścieżka do bazy danych</Label>
+                  <Label>{t('data.dbPath')}</Label>
                   <Input
                     value={appInfo?.dbPath || '—'}
                     readOnly
                     className="font-mono text-sm bg-muted"
                   />
                   <p className="text-xs text-muted-foreground">
-                    Rozmiar: {appInfo ? formatFileSize(appInfo.dbSize) : '—'}
+                    {t('data.dbSize')}: {appInfo ? formatFileSize(appInfo.dbSize) : '—'}
                   </p>
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Ostatni backup</Label>
+                  <Label>{t('data.lastBackup')}</Label>
                   <Input
                     value={formatBackupDate(appInfo?.lastBackup || null)}
                     readOnly
@@ -280,7 +316,7 @@ const Settings: React.FC = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Wersja aplikacji</Label>
+                  <Label>{t('data.appVersion')}</Label>
                   <Input
                     value={appInfo?.version || '—'}
                     readOnly
@@ -291,9 +327,9 @@ const Settings: React.FC = () => {
                 <div className="pt-4 border-t">
                   <div className="flex items-center justify-between">
                     <div className="space-y-0.5">
-                      <Label>Automatyczne backupy</Label>
+                      <Label>{t('data.autoBackup')}</Label>
                       <p className="text-sm text-muted-foreground">
-                        Twórz kopię zapasową co 24 godziny
+                        {t('data.autoBackupDescription')}
                       </p>
                     </div>
                     <Switch
@@ -306,9 +342,9 @@ const Settings: React.FC = () => {
                 <div className="pt-4 border-t">
                   <div className="flex items-center justify-between">
                     <div className="space-y-0.5">
-                      <Label className="text-destructive">Wyczyść bazę danych</Label>
+                      <Label className="text-destructive">{t('data.clearDatabase')}</Label>
                       <p className="text-sm text-muted-foreground">
-                        Usuń wszystkie dane (zadania, projekty, transakcje, kategorie)
+                        {t('data.clearDatabaseDescription')}
                       </p>
                     </div>
                     <Button
@@ -322,7 +358,7 @@ const Settings: React.FC = () => {
                       ) : (
                         <Trash2 className="mr-2 h-4 w-4" />
                       )}
-                      Wyczyść
+                      {t('data.clearButton')}
                     </Button>
                   </div>
                 </div>
@@ -336,7 +372,7 @@ const Settings: React.FC = () => {
       <div className="flex justify-end">
         <Button onClick={handleSave} size="lg" disabled={isLoading || isSaving}>
           {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          Zapisz ustawienia
+          {t('saveButton')}
         </Button>
       </div>
 
@@ -352,11 +388,12 @@ const Settings: React.FC = () => {
                 OrganizerSuit {appInfo?.version || ''}
               </h3>
               <p className="text-sm text-muted-foreground">
-                Aplikacja do zarządzania zadaniami i finansami osobistymi.
-                Wszystkie dane są przechowywane lokalnie na Twoim komputerze.
+                {language === 'pl'
+                  ? 'Aplikacja do zarządzania zadaniami i finansami osobistymi. Wszystkie dane są przechowywane lokalnie na Twoim komputerze.'
+                  : 'Task management and personal finance application. All data is stored locally on your computer.'}
               </p>
               <p className="text-xs text-muted-foreground mt-2">
-                © 2025 OrganizerSuit. Wszystkie prawa zastrzeżone.
+                © 2025 OrganizerSuit
               </p>
             </div>
           </div>
@@ -366,9 +403,9 @@ const Settings: React.FC = () => {
       <ConfirmDialog
         open={clearDbDialogOpen}
         onOpenChange={setClearDbDialogOpen}
-        title="Wyczyść bazę danych"
-        description="Czy na pewno chcesz usunąć wszystkie dane? Ta operacja jest nieodwracalna. Zalecamy wykonanie kopii zapasowej przed kontynuowaniem."
-        confirmLabel="Wyczyść wszystko"
+        title={t('clearDialog.title')}
+        description={t('clearDialog.description')}
+        confirmLabel={t('clearDialog.confirm')}
         onConfirm={handleClearDatabase}
         variant="destructive"
       />

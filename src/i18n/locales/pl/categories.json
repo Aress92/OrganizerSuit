@@ -1,0 +1,53 @@
+{
+  "page": {
+    "title": "Kategorie",
+    "description": "Zarządzaj kategoriami transakcji"
+  },
+  "addCategory": "Dodaj kategorię",
+  "editCategory": "Edytuj kategorię",
+  "newCategory": "Nowa kategoria",
+  "deleteCategory": "Usuń kategorię",
+  "deleteConfirm": "Czy na pewno chcesz usunąć tę kategorię? Wszystkie powiązane transakcje stracą przypisaną kategorię.",
+  "type": {
+    "income": "Przychód",
+    "expense": "Wydatek"
+  },
+  "form": {
+    "name": "Nazwa",
+    "namePlaceholder": "Nazwa kategorii",
+    "type": "Typ",
+    "icon": "Ikona",
+    "color": "Kolor"
+  },
+  "status": {
+    "active": "Aktywna",
+    "inactive": "Nieaktywna"
+  },
+  "table": {
+    "name": "Nazwa",
+    "type": "Typ",
+    "status": "Status",
+    "actions": "Akcje"
+  },
+  "tabs": {
+    "expense": "Wydatki",
+    "income": "Przychody"
+  },
+  "empty": {
+    "title": "Brak kategorii",
+    "description": "Dodaj pierwszą kategorię"
+  },
+  "toast": {
+    "created": "Dodano kategorię",
+    "updated": "Zaktualizowano kategorię",
+    "deleted": "Usunięto kategorię",
+    "statusUpdated": "Zaktualizowano status",
+    "createFailed": "Nie udało się utworzyć kategorii",
+    "updateFailed": "Nie udało się zaktualizować kategorii",
+    "deleteFailed": "Nie udało się usunąć kategorii",
+    "statusFailed": "Nie udało się zaktualizować statusu"
+  },
+  "validation": {
+    "nameRequired": "Nazwa kategorii jest wymagana"
+  }
+}

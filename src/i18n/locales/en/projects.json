@@ -1,0 +1,76 @@
+{
+  "page": {
+    "title": "Projects",
+    "description": "Organize tasks into projects",
+    "descriptionWithCount": "{{count}} projects"
+  },
+  "validation": {
+    "nameRequired": "Project name is required"
+  },
+  "newProject": "New Project",
+  "editProject": "Edit Project",
+  "deleteProject": "Delete Project",
+  "deleteConfirm": "Are you sure you want to delete this project? All related tasks will lose their project assignment.",
+  "form": {
+    "name": "Name",
+    "namePlaceholder": "Project name",
+    "description": "Description",
+    "descriptionPlaceholder": "Short project description...",
+    "color": "Color"
+  },
+  "card": {
+    "noDescription": "No description",
+    "tasks": "tasks"
+  },
+  "empty": {
+    "title": "No projects",
+    "description": "Create your first project to better organize your tasks"
+  },
+  "toast": {
+    "created": "Project added",
+    "createdDescription": "New project has been created",
+    "updated": "Project updated",
+    "deleted": "Project deleted",
+    "createFailed": "Failed to create project",
+    "updateFailed": "Failed to update project",
+    "deleteFailed": "Failed to delete project"
+  },
+  "details": {
+    "back": "Back to projects",
+    "tasks": "Tasks",
+    "notes": "Notes",
+    "addTask": "Add Task",
+    "newTask": "New Task",
+    "newNote": "New Note",
+    "noTasks": "No tasks",
+    "noTasksDescription": "This project doesn't have any tasks yet",
+    "noNotes": "No notes",
+    "noNotesDescription": "This project doesn't have any notes yet",
+    "taskCreated": "Task created",
+    "taskCreatedDescription": "New task has been added to the project",
+    "noteCreated": "Note created",
+    "noteCreatedDescription": "New note has been added to the project",
+    "progress": "Progress: {{completed}} / {{total}} tasks",
+    "loading": "Loading project details",
+    "loadingTasks": "Loading tasks",
+    "loadingNotes": "Loading notes",
+    "notFound": "Project not found",
+    "notFoundDescription": "The project with this ID does not exist",
+    "noTitle": "No title",
+    "updatedAt": "Updated: {{date}}",
+    "titleRequired": "Title *",
+    "titlePlaceholder": "Task name",
+    "descriptionPlaceholder": "Optional task description",
+    "noteTitle": "Title",
+    "noteTitlePlaceholder": "Optional note title",
+    "noteBody": "Content *",
+    "noteBodyPlaceholder": "Note content",
+    "createTask": "Create Task",
+    "createNote": "Create Note",
+    "addNote": "Add Note"
+  },
+  "validation": {
+    "taskTitleRequired": "Task title is required",
+    "noteBodyRequired": "Note content is required"
+  }
+}

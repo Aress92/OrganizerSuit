@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Plus, FolderOpen, Loader2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -42,6 +43,9 @@ const emptyFormData: ProjectFormData = {
 };
 
 const Projects: React.FC = () => {
+  const { t } = useTranslation('projects');
+  const { t: tCommon } = useTranslation('common');
+
   const [dialogOpen, setDialogOpen] = useState(false);
   const [formData, setFormData] = useState<ProjectFormData>(emptyFormData);
 
@@ -51,8 +55,8 @@ const Projects: React.FC = () => {
   const handleAddProject = async () => {
     if (!formData.name.trim()) {
       toast({
-        title: 'Błąd',
-        description: 'Nazwa projektu jest wymagana',
+        title: tCommon('errors.generic'),
+        description: t('validation.nameRequired'),
         variant: 'destructive',
       });
       return;
@@ -66,16 +70,16 @@ const Projects: React.FC = () => {
       };
       await createProject.mutateAsync(dto);
       toast({
-        title: 'Dodano projekt',
-        description: 'Nowy projekt został utworzony',
+        title: t('toast.created'),
+        description: t('toast.createdDescription'),
         duration: 2000,
       });
       setDialogOpen(false);
       setFormData(emptyFormData);
     } catch (error) {
       toast({
-        title: 'Błąd',
-        description: 'Nie udało się utworzyć projektu',
+        title: tCommon('errors.generic'),
+        description: t('toast.createFailed'),
         variant: 'destructive',
       });
     }
@@ -86,12 +90,66 @@ const Projects: React.FC = () => {
     setDialogOpen(true);
   };
 
+  const ProjectDialog = () => (
+    <DialogContent>
+      <DialogHeader>
+        <DialogTitle>{t('newProject')}</DialogTitle>
+      </DialogHeader>
+      <div className="space-y-4 py-4">
+        <div className="space-y-2">
+          <Label htmlFor="project-name">{t('form.name')}</Label>
+          <Input
+            id="project-name"
+            placeholder={t('form.namePlaceholder')}
+            value={formData.name}
+            onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="project-desc">{t('form.description')}</Label>
+          <Textarea
+            id="project-desc"
+            placeholder={t('form.descriptionPlaceholder')}
+            rows={3}
+            value={formData.description}
+            onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label>{t('form.color')}</Label>
+          <div className="flex gap-2">
+            {COLORS.map(color => (
+              <button
+                key={color}
+                type="button"
+                className={`w-8 h-8 rounded-full border-2 transition-colors ${
+                  formData.color === color ? 'border-foreground' : 'border-transparent hover:border-foreground/50'
+                }`}
+                style={{ backgroundColor: color }}
+                onClick={() => setFormData(prev => ({ ...prev, color }))}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+      <DialogFooter>
+        <Button variant="outline" onClick={() => setDialogOpen(false)}>
+          {tCommon('buttons.cancel')}
+        </Button>
+        <Button onClick={handleAddProject} disabled={createProject.isPending}>
+          {createProject.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          {tCommon('buttons.create')}
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  );
+
   if (isLoading) {
     return (
       <div className="space-y-6">
         <PageHeader
-          title="Projekty"
-          description="Organizuj zadania w projekty"
+          title={t('page.title')}
+          description={t('page.description')}
         />
         <div className="flex items-center justify-center py-12">
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -104,68 +162,18 @@ const Projects: React.FC = () => {
     return (
       <div className="space-y-6">
         <PageHeader
-          title="Projekty"
-          description="Organizuj zadania w projekty"
+          title={t('page.title')}
+          description={t('page.description')}
         />
         <EmptyState
           icon={FolderOpen}
-          title="Brak projektów"
-          description="Utwórz pierwszy projekt, aby lepiej zorganizować swoje zadania"
-          actionLabel="Nowy projekt"
+          title={t('empty.title')}
+          description={t('empty.description')}
+          actionLabel={t('newProject')}
           onAction={openDialog}
         />
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Nowy projekt</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-4 py-4">
-              <div className="space-y-2">
-                <Label htmlFor="project-name">Nazwa</Label>
-                <Input
-                  id="project-name"
-                  placeholder="Nazwa projektu"
-                  value={formData.name}
-                  onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="project-desc">Opis</Label>
-                <Textarea
-                  id="project-desc"
-                  placeholder="Krótki opis projektu..."
-                  rows={3}
-                  value={formData.description}
-                  onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Kolor</Label>
-                <div className="flex gap-2">
-                  {COLORS.map(color => (
-                    <button
-                      key={color}
-                      type="button"
-                      className={`w-8 h-8 rounded-full border-2 transition-colors ${
-                        formData.color === color ? 'border-foreground' : 'border-transparent hover:border-foreground/50'
-                      }`}
-                      style={{ backgroundColor: color }}
-                      onClick={() => setFormData(prev => ({ ...prev, color }))}
-                    />
-                  ))}
-                </div>
-              </div>
-            </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setDialogOpen(false)}>
-                Anuluj
-              </Button>
-              <Button onClick={handleAddProject} disabled={createProject.isPending}>
-                {createProject.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Utwórz
-              </Button>
-            </DialogFooter>
-          </DialogContent>
+          <ProjectDialog />
         </Dialog>
       </div>
     );
@@ -174,67 +182,17 @@ const Projects: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Projekty"
-        description={`${projects.length} projektów`}
+        title={t('page.title')}
+        description={t('page.descriptionWithCount', { count: projects.length })}
       >
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
             <Button className="gap-2" onClick={openDialog}>
               <Plus className="h-4 w-4" />
-              Nowy projekt
+              {t('newProject')}
             </Button>
           </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Nowy projekt</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-4 py-4">
-              <div className="space-y-2">
-                <Label htmlFor="project-name">Nazwa</Label>
-                <Input
-                  id="project-name"
-                  placeholder="Nazwa projektu"
-                  value={formData.name}
-                  onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="project-desc">Opis</Label>
-                <Textarea
-                  id="project-desc"
-                  placeholder="Krótki opis projektu..."
-                  rows={3}
-                  value={formData.description}
-                  onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Kolor</Label>
-                <div className="flex gap-2">
-                  {COLORS.map(color => (
-                    <button
-                      key={color}
-                      type="button"
-                      className={`w-8 h-8 rounded-full border-2 transition-colors ${
-                        formData.color === color ? 'border-foreground' : 'border-transparent hover:border-foreground/50'
-                      }`}
-                      style={{ backgroundColor: color }}
-                      onClick={() => setFormData(prev => ({ ...prev, color }))}
-                    />
-                  ))}
-                </div>
-              </div>
-            </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setDialogOpen(false)}>
-                Anuluj
-              </Button>
-              <Button onClick={handleAddProject} disabled={createProject.isPending}>
-                {createProject.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Utwórz
-              </Button>
-            </DialogFooter>
-          </DialogContent>
+          <ProjectDialog />
         </Dialog>
       </PageHeader>
 
@@ -256,7 +214,7 @@ const Projects: React.FC = () => {
                     <div className="flex-1 min-w-0">
                       <CardTitle className="text-lg truncate">{project.name}</CardTitle>
                       <p className="text-sm text-muted-foreground line-clamp-2 mt-1">
-                        {project.description || 'Brak opisu'}
+                        {project.description || t('card.noDescription')}
                       </p>
                     </div>
                   </div>
@@ -265,7 +223,7 @@ const Projects: React.FC = () => {
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-sm">
                       <span className="text-muted-foreground">
-                        {project.completedCount} / {project.taskCount} zadań
+                        {project.completedCount} / {project.taskCount} {t('card.tasks')}
                       </span>
                       <span className="font-medium">{progress}%</span>
                     </div>

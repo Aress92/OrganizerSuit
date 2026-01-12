@@ -1,0 +1,60 @@
+{
+  "page": {
+    "title": "Raporty",
+    "description": "Analizuj swoje finanse"
+  },
+  "tabs": {
+    "monthly": "Miesięczny",
+    "range": "Zakres dat"
+  },
+  "period": {
+    "label": "Okres",
+    "month": "Miesiąc",
+    "from": "Od",
+    "to": "Do",
+    "thisMonth": "Ten miesiąc",
+    "lastMonth": "Poprzedni miesiąc",
+    "last3Months": "Ostatnie 3 miesiące",
+    "last6Months": "Ostatnie 6 miesięcy",
+    "thisYear": "Ten rok",
+    "custom": "Własny zakres"
+  },
+  "summary": {
+    "title": "Podsumowanie",
+    "expensesSummary": "Podsumowanie wydatków",
+    "totalIncome": "Razem przychody",
+    "totalExpense": "Razem wydatki",
+    "balance": "Bilans",
+    "income": "Przychody",
+    "expenses": "Wydatki",
+    "total": "Razem",
+    "avgDaily": "Średnia dzienna"
+  },
+  "charts": {
+    "byCategory": "Wydatki wg kategorii",
+    "trendBalance": "Trend bilansu",
+    "trend": "Trend",
+    "comparison": "Porównanie",
+    "week": "Tydzień {{number}}"
+  },
+  "categoryBreakdown": {
+    "title": "Podział na kategorie",
+    "category": "Kategoria",
+    "amount": "Kwota",
+    "percentage": "Udział %"
+  },
+  "empty": {
+    "title": "Brak danych",
+    "noTransactions": "Brak transakcji w wybranym miesiącu",
+    "noExpenses": "Brak wydatków w tym miesiącu",
+    "noData": "Brak danych do wyświetlenia",
+    "noTransactionsRange": "Brak transakcji w wybranym zakresie dat.",
+    "noExpensesRange": "Brak wydatków w wybranym okresie",
+    "selectRange": "Wybierz zakres dat i kliknij \"Generuj raport\", aby zobaczyć analizę.",
+    "description": "Dodaj transakcje, aby zobaczyć raporty"
+  },
+  "actions": {
+    "generateReport": "Generuj raport"
+  },
+  "other": "Inne"
+}

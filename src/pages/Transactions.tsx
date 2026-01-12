@@ -1,4 +1,5 @@
 import React, { useState, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Plus, Search, Pencil, Trash2, TrendingUp, TrendingDown, Loader2, CheckSquare, Square } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -62,6 +63,9 @@ const emptyFormData: TransactionFormData = {
 };
 
 const Transactions: React.FC = () => {
+  const { t } = useTranslation('transactions');
+  const { t: tCommon } = useTranslation('common');
+
   const [dialogOpen, setDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [transactionToDelete, setTransactionToDelete] = useState<string | null>(null);
@@ -101,13 +105,13 @@ const Transactions: React.FC = () => {
       try {
         await deleteTransaction.mutateAsync(transactionToDelete);
         toast({
-          title: 'Usunięto transakcję',
+          title: t('toast.deleted'),
           duration: 2000,
         });
       } catch (error) {
         toast({
-          title: 'Błąd',
-          description: 'Nie udało się usunąć transakcji',
+          title: tCommon('errors.generic'),
+          description: t('toast.deleteFailed'),
           variant: 'destructive',
         });
       }
@@ -164,14 +168,14 @@ const Transactions: React.FC = () => {
       await Promise.all(deletePromises);
 
       toast({
-        title: `Usunięto ${selectedIds.size} transakcji`,
+        title: t('toast.bulkDeleted', { count: selectedIds.size }),
         duration: 2000,
       });
       setSelectedIds(new Set());
     } catch (error) {
       toast({
-        title: 'Błąd',
-        description: 'Nie udało się usunąć niektórych transakcji',
+        title: tCommon('errors.generic'),
+        description: t('toast.bulkDeleteFailed'),
         variant: 'destructive',
       });
     } finally {
@@ -192,8 +196,8 @@ const Transactions: React.FC = () => {
       });
       setFormErrors(errors);
       toast({
-        title: 'Błąd walidacji',
-        description: result.error.errors[0]?.message || 'Sprawdź formularz',
+        title: t('validation.error'),
+        description: result.error.errors[0]?.message || t('validation.checkForm'),
         variant: 'destructive',
       });
       return;
@@ -212,7 +216,7 @@ const Transactions: React.FC = () => {
           description: formData.description || undefined,
         };
         await updateTransaction.mutateAsync({ id: selectedTransaction.id, dto });
-        toast({ title: 'Zapisano zmiany', duration: 2000 });
+        toast({ title: t('toast.updated'), duration: 2000 });
       } else {
         const dto: CreateTransactionDto = {
           date: formData.date,
@@ -222,13 +226,13 @@ const Transactions: React.FC = () => {
           description: formData.description || undefined,
         };
         await createTransaction.mutateAsync(dto);
-        toast({ title: 'Dodano transakcję', duration: 2000 });
+        toast({ title: t('toast.created'), duration: 2000 });
       }
       setDialogOpen(false);
     } catch (error) {
       toast({
-        title: 'Błąd',
-        description: 'Nie udało się zapisać transakcji',
+        title: tCommon('errors.generic'),
+        description: t('toast.updateFailed'),
         variant: 'destructive',
       });
     }
@@ -266,7 +270,7 @@ const Transactions: React.FC = () => {
       key: 'n',
       ctrlKey: true,
       handler: handleShortcutNewTransaction,
-      description: 'Nowa transakcja',
+      description: t('newTransaction'),
     },
   ], !dialogOpen && !deleteDialogOpen);
 
@@ -276,8 +280,8 @@ const Transactions: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Transakcje"
-        description="Zarządzaj swoimi przychodami i wydatkami"
+        title={t('page.title')}
+        description={t('page.description')}
       >
         <div className="flex items-center gap-2">
           {selectedIds.size > 0 && (
@@ -292,7 +296,7 @@ const Transactions: React.FC = () => {
               ) : (
                 <Trash2 className="h-4 w-4" />
               )}
-              Usuń ({selectedIds.size})
+              {t('bulkDelete', { count: selectedIds.size })}
             </Button>
           )}
           <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
@@ -301,7 +305,7 @@ const Transactions: React.FC = () => {
                 <DialogTrigger asChild>
                   <Button className="gap-2" onClick={handleNewTransaction}>
                     <Plus className="h-4 w-4" />
-                    Dodaj transakcję
+                    {t('addTransaction')}
                   </Button>
                 </DialogTrigger>
               </TooltipTrigger>
@@ -310,13 +314,13 @@ const Transactions: React.FC = () => {
           <DialogContent>
             <DialogHeader>
               <DialogTitle>
-                {selectedTransaction ? 'Edytuj transakcję' : 'Nowa transakcja'}
+                {selectedTransaction ? t('editTransaction') : t('newTransaction')}
               </DialogTitle>
             </DialogHeader>
             <div className="space-y-4 py-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="trans-date">Data</Label>
+                  <Label htmlFor="trans-date">{t('form.date')}</Label>
                   <Input
                     id="trans-date"
                     type="date"
@@ -325,7 +329,7 @@ const Transactions: React.FC = () => {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Typ</Label>
+                  <Label>{t('type.label')}</Label>
                   <Select
                     value={formData.type}
                     onValueChange={(value: 'income' | 'expense') =>
@@ -336,27 +340,27 @@ const Transactions: React.FC = () => {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="income">Przychód</SelectItem>
-                      <SelectItem value="expense">Wydatek</SelectItem>
+                      <SelectItem value="income">{t('type.income')}</SelectItem>
+                      <SelectItem value="expense">{t('type.expense')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="trans-amount">Kwota (PLN)</Label>
+                  <Label htmlFor="trans-amount">{t('form.amountWithCurrency')}</Label>
                   <Input
                     id="trans-amount"
                     type="number"
                     step="0.01"
                     min="0"
-                    placeholder="0.00"
+                    placeholder={t('form.amountPlaceholder')}
                     value={formData.amount}
                     onChange={(e) => setFormData(prev => ({ ...prev, amount: e.target.value }))}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Kategoria</Label>
+                  <Label>{t('form.category')}</Label>
                   <Select
                     value={formData.categoryId || 'none'}
                     onValueChange={(value) =>
@@ -364,10 +368,10 @@ const Transactions: React.FC = () => {
                     }
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="Wybierz kategorię" />
+                      <SelectValue placeholder={t('form.selectCategory')} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="none">Bez kategorii</SelectItem>
+                      <SelectItem value="none">{t('form.noCategory')}</SelectItem>
                       {filteredCategories.map(cat => (
                         <SelectItem key={cat.id} value={cat.id}>
                           {cat.name}
@@ -378,10 +382,10 @@ const Transactions: React.FC = () => {
                 </div>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="trans-desc">Opis</Label>
+                <Label htmlFor="trans-desc">{t('form.description')}</Label>
                 <Input
                   id="trans-desc"
-                  placeholder="Opis transakcji"
+                  placeholder={t('form.descriptionPlaceholder')}
                   value={formData.description}
                   onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
                 />
@@ -389,11 +393,11 @@ const Transactions: React.FC = () => {
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setDialogOpen(false)}>
-                Anuluj
+                {tCommon('buttons.cancel')}
               </Button>
               <Button onClick={handleSave} disabled={isSaving}>
                 {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {selectedTransaction ? 'Zapisz' : 'Dodaj'}
+                {selectedTransaction ? tCommon('buttons.save') : tCommon('buttons.add')}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -408,7 +412,7 @@ const Transactions: React.FC = () => {
             <div className="flex items-center gap-2 flex-1 min-w-[200px]">
               <Search className="h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Szukaj w opisie..."
+                placeholder={t('filters.search')}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="h-8"
@@ -416,20 +420,20 @@ const Transactions: React.FC = () => {
             </div>
             <Select value={typeFilter} onValueChange={setTypeFilter}>
               <SelectTrigger className="w-[140px] h-8">
-                <SelectValue placeholder="Typ" />
+                <SelectValue placeholder={t('filters.type')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Wszystkie</SelectItem>
-                <SelectItem value="income">Przychód</SelectItem>
-                <SelectItem value="expense">Wydatek</SelectItem>
+                <SelectItem value="all">{t('filters.allTypes')}</SelectItem>
+                <SelectItem value="income">{t('type.income')}</SelectItem>
+                <SelectItem value="expense">{t('type.expense')}</SelectItem>
               </SelectContent>
             </Select>
             <Select value={categoryFilter} onValueChange={setCategoryFilter}>
               <SelectTrigger className="w-[160px] h-8">
-                <SelectValue placeholder="Kategoria" />
+                <SelectValue placeholder={t('filters.category')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Wszystkie</SelectItem>
+                <SelectItem value="all">{t('filters.allTypes')}</SelectItem>
                 {categories.map(cat => (
                   <SelectItem key={cat.id} value={cat.id}>
                     {cat.name}
@@ -455,7 +459,7 @@ const Transactions: React.FC = () => {
                           size="icon"
                           className="h-6 w-6"
                           onClick={toggleSelectAll}
-                          aria-label={selectedIds.size === filteredTransactions.length ? 'Odznacz wszystkie' : 'Zaznacz wszystkie'}
+                          aria-label={selectedIds.size === filteredTransactions.length ? t('aria.deselectAll') : t('aria.selectAll')}
                         >
                           {selectedIds.size === filteredTransactions.length && filteredTransactions.length > 0 ? (
                             <CheckSquare className="h-4 w-4" />
@@ -464,12 +468,12 @@ const Transactions: React.FC = () => {
                           )}
                         </Button>
                       </TableHead>
-                      <TableHead>Data</TableHead>
-                      <TableHead>Typ</TableHead>
-                      <TableHead className="text-right">Kwota</TableHead>
-                      <TableHead>Kategoria</TableHead>
-                      <TableHead>Opis</TableHead>
-                      <TableHead className="text-right">Akcje</TableHead>
+                      <TableHead>{t('table.date')}</TableHead>
+                      <TableHead>{t('table.type')}</TableHead>
+                      <TableHead className="text-right">{t('table.amount')}</TableHead>
+                      <TableHead>{t('table.category')}</TableHead>
+                      <TableHead>{t('table.description')}</TableHead>
+                      <TableHead className="text-right">{t('table.actions')}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -477,8 +481,8 @@ const Transactions: React.FC = () => {
                       <TableRow>
                         <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                           {transactions.length === 0
-                            ? 'Brak transakcji. Kliknij "Dodaj transakcję" aby utworzyć pierwszą.'
-                            : 'Brak transakcji spełniających kryteria'}
+                            ? t('empty.description')
+                            : t('empty.noMatchFilter')}
                         </TableCell>
                       </TableRow>
                     ) : (
@@ -490,7 +494,7 @@ const Transactions: React.FC = () => {
                               size="icon"
                               className="h-6 w-6"
                               onClick={() => toggleSelect(transaction.id)}
-                              aria-label={selectedIds.has(transaction.id) ? 'Odznacz' : 'Zaznacz'}
+                              aria-label={selectedIds.has(transaction.id) ? t('aria.deselect') : t('aria.select')}
                             >
                               {selectedIds.has(transaction.id) ? (
                                 <CheckSquare className="h-4 w-4 text-primary" />
@@ -511,7 +515,7 @@ const Transactions: React.FC = () => {
                                   : 'bg-expense/10 text-expense hover:bg-expense/20'
                               )}
                             >
-                              {transaction.type === 'income' ? 'Przychód' : 'Wydatek'}
+                              {transaction.type === 'income' ? t('type.income') : t('type.expense')}
                             </Badge>
                           </TableCell>
                           <TableCell className={cn(
@@ -560,14 +564,14 @@ const Transactions: React.FC = () => {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
-                Podsumowanie filtra
+                {t('summary.filterTitle')}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex items-center justify-between">
                 <span className="text-sm text-muted-foreground flex items-center gap-2">
                   <TrendingUp className="h-4 w-4 text-income" />
-                  Przychody
+                  {t('summary.income')}
                 </span>
                 <span className="font-mono font-medium text-income">
                   {formatCurrency(totalIncome)}
@@ -576,7 +580,7 @@ const Transactions: React.FC = () => {
               <div className="flex items-center justify-between">
                 <span className="text-sm text-muted-foreground flex items-center gap-2">
                   <TrendingDown className="h-4 w-4 text-expense" />
-                  Wydatki
+                  {t('summary.expense')}
                 </span>
                 <span className="font-mono font-medium text-expense">
                   {formatCurrency(totalExpense)}
@@ -584,7 +588,7 @@ const Transactions: React.FC = () => {
               </div>
               <div className="border-t pt-4">
                 <div className="flex items-center justify-between">
-                  <span className="font-medium">Bilans</span>
+                  <span className="font-medium">{t('summary.balance')}</span>
                   <span className={cn(
                     'font-mono font-bold text-lg',
                     balance >= 0 ? 'text-income' : 'text-expense'
@@ -600,7 +604,7 @@ const Transactions: React.FC = () => {
           <Card>
             <CardContent className="py-4">
               <p className="text-sm text-muted-foreground">
-                Wyświetlonych: {filteredTransactions.length} z {transactions.length} transakcji
+                {t('summary.displayed', { filtered: filteredTransactions.length, total: transactions.length })}
               </p>
             </CardContent>
           </Card>
@@ -610,9 +614,9 @@ const Transactions: React.FC = () => {
       <ConfirmDialog
         open={deleteDialogOpen}
         onOpenChange={setDeleteDialogOpen}
-        title="Usuń transakcję"
-        description="Czy na pewno chcesz usunąć tę transakcję? Tej operacji nie można cofnąć."
-        confirmLabel="Usuń"
+        title={t('deleteTransaction')}
+        description={t('deleteConfirm')}
+        confirmLabel={tCommon('buttons.delete')}
         onConfirm={confirmDelete}
         variant="destructive"
       />
@@ -620,9 +624,9 @@ const Transactions: React.FC = () => {
       <ConfirmDialog
         open={bulkDeleteDialogOpen}
         onOpenChange={setBulkDeleteDialogOpen}
-        title={`Usuń ${selectedIds.size} transakcji`}
-        description={`Czy na pewno chcesz usunąć ${selectedIds.size} zaznaczonych transakcji? Tej operacji nie można cofnąć.`}
-        confirmLabel={isBulkDeleting ? 'Usuwanie...' : 'Usuń wszystkie'}
+        title={t('bulkDeleteTitle', { count: selectedIds.size })}
+        description={t('bulkDeleteConfirm', { count: selectedIds.size })}
+        confirmLabel={isBulkDeleting ? t('bulkDeleting') : t('bulkDeleteAll')}
         onConfirm={handleBulkDelete}
         variant="destructive"
       />

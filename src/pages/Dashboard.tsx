@@ -1,4 +1,5 @@
 import React, { useMemo, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { listen } from '@tauri-apps/api/event';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -29,6 +30,9 @@ import { useDailyPlan } from '@/lib/queries/daily-plan';
 import { useTasks, useUpdateTask, taskKeys, TASKS_CHANGED_EVENT } from '@/lib/queries/tasks';
 
 const Dashboard: React.FC = () => {
+  const { t } = useTranslation('dashboard');
+  const { t: tTasks } = useTranslation('tasks');
+
   // Get current date info
   const today = useMemo(() => {
     const now = new Date();
@@ -89,13 +93,12 @@ const Dashboard: React.FC = () => {
         dto: { status: 'done' }
       });
       toast({
-        title: 'Zadanie ukończone',
+        title: t('toast.taskCompleted'),
         duration: 2000,
       });
     } catch {
       toast({
-        title: 'Błąd',
-        description: 'Nie udało się oznaczyć zadania',
+        title: t('toast.markFailed'),
         variant: 'destructive',
       });
     }
@@ -122,11 +125,17 @@ const Dashboard: React.FC = () => {
   const balance = dashboardData?.balance ?? 0;
   const topCategories = dashboardData?.topCategories ?? [];
 
+  const priorityLabels = {
+    high: tTasks('priority.high'),
+    medium: tTasks('priority.medium'),
+    low: tTasks('priority.low'),
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Dashboard"
-        description="Przegląd Twojego dnia i finansów"
+        title={t('page.title')}
+        description={t('page.description')}
       />
 
       {/* Main Grid */}
@@ -136,11 +145,11 @@ const Dashboard: React.FC = () => {
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-lg font-medium flex items-center gap-2">
               <CalendarDays className="h-5 w-5 text-primary" />
-              Plan dnia (dzisiaj)
+              {t('dayPlan.title')}
             </CardTitle>
             <Link to="/day-plan">
               <Button variant="ghost" size="sm" className="gap-1">
-                Otwórz plan
+                {t('dayPlan.openPlan')}
                 <ArrowRight className="h-4 w-4" />
               </Button>
             </Link>
@@ -154,7 +163,7 @@ const Dashboard: React.FC = () => {
               </div>
             ) : todayPlanItems.length === 0 ? (
               <div className="text-center py-4 text-muted-foreground">
-                Brak planu na dzisiaj. Zaplanuj swój dzień!
+                {t('dayPlan.empty')}
               </div>
             ) : (
               <div className="space-y-2">
@@ -173,7 +182,7 @@ const Dashboard: React.FC = () => {
                     </span>
                     {item.taskId && (
                       <Badge variant="outline" className="ml-auto text-xs">
-                        Zadanie
+                        {t('dayPlan.task')}
                       </Badge>
                     )}
                   </div>
@@ -194,19 +203,19 @@ const Dashboard: React.FC = () => {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
               <StatCard
-                title="Przychody"
+                title={t('finance.income')}
                 value={formatCurrency(monthlyIncome)}
                 icon={TrendingUp}
                 variant="income"
               />
               <StatCard
-                title="Wydatki"
+                title={t('finance.expense')}
                 value={formatCurrency(monthlyExpense)}
                 icon={TrendingDown}
                 variant="expense"
               />
               <StatCard
-                title="Bilans"
+                title={t('finance.balance')}
                 value={formatCurrency(balance)}
                 icon={Scale}
                 variant={balance >= 0 ? 'income' : 'expense'}
@@ -218,7 +227,7 @@ const Dashboard: React.FC = () => {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
-                {dashboardData?.monthName || 'Podsumowanie miesiąca'}
+                {dashboardData?.monthName || t('finance.monthSummary')}
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -230,7 +239,7 @@ const Dashboard: React.FC = () => {
                     {formatCurrency(balance)}
                   </div>
                   <Badge variant={balance >= 0 ? 'default' : 'destructive'}>
-                    {balance >= 0 ? 'Na plusie' : 'Na minusie'}
+                    {balance >= 0 ? t('finance.positive') : t('finance.negative')}
                   </Badge>
                 </div>
               )}
@@ -244,11 +253,11 @@ const Dashboard: React.FC = () => {
         <CardHeader className="flex flex-row items-center justify-between pb-2">
           <CardTitle className="text-lg font-medium flex items-center gap-2">
             <ListTodo className="h-5 w-5 text-primary" />
-            Zadania do zrobienia
+            {t('tasks.title')}
           </CardTitle>
           <Link to="/tasks">
             <Button variant="ghost" size="sm" className="gap-1">
-              Zobacz wszystkie
+              {t('tasks.viewAll')}
               <ArrowRight className="h-4 w-4" />
             </Button>
           </Link>
@@ -262,7 +271,7 @@ const Dashboard: React.FC = () => {
             </div>
           ) : todoTasks.length === 0 ? (
             <div className="text-center py-4 text-muted-foreground">
-              Wszystkie zadania ukończone!
+              {t('tasks.empty')}
             </div>
           ) : (
             <div className="space-y-2">
@@ -272,11 +281,6 @@ const Dashboard: React.FC = () => {
                   medium: 'default',
                   low: 'secondary',
                 } as const;
-                const priorityLabels = {
-                  high: 'Wysoki',
-                  medium: 'Średni',
-                  low: 'Niski',
-                };
                 const isOverdue = task.dueDate && new Date(task.dueDate) < new Date();
 
                 return (
@@ -288,7 +292,7 @@ const Dashboard: React.FC = () => {
                       onClick={() => handleMarkTaskDone(task.id)}
                       className="flex-shrink-0 text-muted-foreground hover:text-primary transition-colors"
                       disabled={updateTask.isPending}
-                      aria-label={`Oznacz jako ukończone: ${task.title}`}
+                      aria-label={task.title}
                     >
                       {updateTask.isPending ? (
                         <Loader2 className="h-5 w-5 animate-spin" />
@@ -323,7 +327,7 @@ const Dashboard: React.FC = () => {
           <CardHeader className="pb-2">
             <CardTitle className="text-lg font-medium flex items-center gap-2">
               <Clock className="h-5 w-5 text-warning" />
-              Najbliższe terminy
+              {t('deadlines.title')}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -335,7 +339,7 @@ const Dashboard: React.FC = () => {
               </div>
             ) : upcomingTasks.length === 0 ? (
               <div className="text-center py-4 text-muted-foreground">
-                Brak nadchodzących terminów
+                {t('deadlines.empty')}
               </div>
             ) : (
               <div className="space-y-3">
@@ -367,7 +371,7 @@ const Dashboard: React.FC = () => {
         {/* Top Expense Categories */}
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-lg font-medium">Top kategorie wydatków</CardTitle>
+            <CardTitle className="text-lg font-medium">{t('topCategories.title')}</CardTitle>
           </CardHeader>
           <CardContent>
             {isDashboardLoading ? (
@@ -378,7 +382,7 @@ const Dashboard: React.FC = () => {
               </div>
             ) : topCategories.length === 0 ? (
               <div className="text-center py-4 text-muted-foreground">
-                Brak danych o wydatkach
+                {t('topCategories.empty')}
               </div>
             ) : (
               <div className="space-y-4">

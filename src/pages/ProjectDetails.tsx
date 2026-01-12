@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, Plus, Loader2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -31,12 +32,6 @@ import { useTasks, useCreateTask } from '@/lib/queries/tasks';
 import { useNotes, useCreateNote } from '@/lib/queries/notes';
 import { toast } from '@/hooks/use-toast';
 import { formatDate } from '@/lib/utils';
-
-const statusLabels = {
-  todo: 'Do zrobienia',
-  in_progress: 'W trakcie',
-  done: 'Zrobione',
-};
 
 const statusColors = {
   todo: 'destructive',
@@ -71,11 +66,28 @@ const emptyNoteFormData: NoteFormData = {
 };
 
 const ProjectDetails: React.FC = () => {
+  const { t } = useTranslation('projects');
+  const { t: tTasks } = useTranslation('tasks');
+  const { t: tCommon } = useTranslation('common');
+
   const { id } = useParams<{ id: string }>();
   const [taskDialogOpen, setTaskDialogOpen] = useState(false);
   const [noteDialogOpen, setNoteDialogOpen] = useState(false);
   const [taskFormData, setTaskFormData] = useState<TaskFormData>(emptyTaskFormData);
   const [noteFormData, setNoteFormData] = useState<NoteFormData>(emptyNoteFormData);
+
+  // Translated labels
+  const statusLabels = {
+    todo: tTasks('status.todo'),
+    in_progress: tTasks('status.in_progress'),
+    done: tTasks('status.done'),
+  };
+
+  const priorityLabels = {
+    low: tTasks('priority.low'),
+    medium: tTasks('priority.medium'),
+    high: tTasks('priority.high'),
+  };
 
   // Fetch project details
   const { data: project, isLoading: isProjectLoading } = useProject(id || '');
@@ -117,8 +129,8 @@ const ProjectDetails: React.FC = () => {
   const handleCreateTask = async () => {
     if (!taskFormData.title.trim()) {
       toast({
-        title: 'Błąd',
-        description: 'Tytuł zadania jest wymagany',
+        title: tCommon('errors.generic'),
+        description: t('validation.taskTitleRequired'),
         variant: 'destructive',
       });
       return;
@@ -135,8 +147,8 @@ const ProjectDetails: React.FC = () => {
       });
 
       toast({
-        title: 'Zadanie utworzone',
-        description: 'Nowe zadanie zostało dodane do projektu',
+        title: t('details.taskCreated'),
+        description: t('details.taskCreatedDescription'),
       });
 
       setTaskDialogOpen(false);
@@ -144,8 +156,8 @@ const ProjectDetails: React.FC = () => {
     } catch (error) {
       console.error('Failed to create task:', error);
       toast({
-        title: 'Błąd',
-        description: 'Nie udało się utworzyć zadania',
+        title: tCommon('errors.generic'),
+        description: t('toast.createFailed'),
         variant: 'destructive',
       });
     }
@@ -154,8 +166,8 @@ const ProjectDetails: React.FC = () => {
   const handleCreateNote = async () => {
     if (!noteFormData.body.trim()) {
       toast({
-        title: 'Błąd',
-        description: 'Treść notatki jest wymagana',
+        title: tCommon('errors.generic'),
+        description: t('validation.noteBodyRequired'),
         variant: 'destructive',
       });
       return;
@@ -170,8 +182,8 @@ const ProjectDetails: React.FC = () => {
       });
 
       toast({
-        title: 'Notatka utworzona',
-        description: 'Nowa notatka została dodana do projektu',
+        title: t('details.noteCreated'),
+        description: t('details.noteCreatedDescription'),
       });
 
       setNoteDialogOpen(false);
@@ -179,8 +191,8 @@ const ProjectDetails: React.FC = () => {
     } catch (error) {
       console.error('Failed to create note:', error);
       toast({
-        title: 'Błąd',
-        description: 'Nie udało się utworzyć notatki',
+        title: tCommon('errors.generic'),
+        description: t('toast.createFailed'),
         variant: 'destructive',
       });
     }
@@ -189,11 +201,11 @@ const ProjectDetails: React.FC = () => {
   // Loading state
   if (isProjectLoading) {
     return (
-      <div className="space-y-6" role="status" aria-label="Ładowanie szczegółów projektu">
+      <div className="space-y-6" role="status" aria-label={t('details.loading')}>
         <Skeleton className="h-10 w-48" />
         <Skeleton className="h-32 w-full" />
         <Skeleton className="h-64 w-full" />
-        <span className="sr-only">Ładowanie szczegółów projektu...</span>
+        <span className="sr-only">{t('details.loading')}...</span>
       </div>
     );
   }
@@ -205,12 +217,12 @@ const ProjectDetails: React.FC = () => {
         <Link to="/projects">
           <Button variant="ghost" className="gap-2">
             <ArrowLeft className="h-4 w-4" />
-            Powrót do projektów
+            {t('details.back')}
           </Button>
         </Link>
         <EmptyState
-          title="Nie znaleziono projektu"
-          description="Projekt o podanym ID nie istnieje"
+          title={t('details.notFound')}
+          description={t('details.notFoundDescription')}
         />
       </div>
     );
@@ -221,7 +233,7 @@ const ProjectDetails: React.FC = () => {
       <Link to="/projects">
         <Button variant="ghost" className="gap-2 mb-4">
           <ArrowLeft className="h-4 w-4" />
-          Powrót do projektów
+          {t('details.back')}
         </Button>
       </Link>
 
@@ -229,9 +241,9 @@ const ProjectDetails: React.FC = () => {
         title={project.name}
         description={project.description || undefined}
       >
-        <Button className="gap-2" onClick={handleOpenTaskDialog} aria-label="Dodaj nowe zadanie do projektu">
+        <Button className="gap-2" onClick={handleOpenTaskDialog}>
           <Plus className="h-4 w-4" aria-hidden="true" />
-          Dodaj zadanie
+          {t('details.addTask')}
         </Button>
       </PageHeader>
 
@@ -246,7 +258,7 @@ const ProjectDetails: React.FC = () => {
             <div className="flex-1">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-sm text-muted-foreground">
-                  Postęp: {project.completedCount} / {project.taskCount} zadań
+                  {t('details.progress', { completed: project.completedCount, total: project.taskCount })}
                 </span>
                 <span className="text-sm font-medium">{progress}%</span>
               </div>
@@ -259,30 +271,30 @@ const ProjectDetails: React.FC = () => {
       <Tabs defaultValue="tasks">
         <TabsList>
           <TabsTrigger value="tasks">
-            Zadania ({isTasksLoading ? '...' : projectTasks.length})
+            {t('details.tasks')} ({isTasksLoading ? '...' : projectTasks.length})
           </TabsTrigger>
           <TabsTrigger value="notes">
-            Notatki ({isNotesLoading ? '...' : projectNotes.length})
+            {t('details.notes')} ({isNotesLoading ? '...' : projectNotes.length})
           </TabsTrigger>
         </TabsList>
 
         <TabsContent value="tasks" className="mt-4">
           {isTasksLoading ? (
-            <div className="space-y-2" role="status" aria-label="Ładowanie zadań">
+            <div className="space-y-2" role="status" aria-label={t('details.loadingTasks')}>
               {[...Array(3)].map((_, i) => (
                 <Skeleton key={i} className="h-16 w-full" />
               ))}
-              <span className="sr-only">Ładowanie zadań...</span>
+              <span className="sr-only">{t('details.loadingTasks')}...</span>
             </div>
           ) : projectTasks.length === 0 ? (
             <EmptyState
-              title="Brak zadań"
-              description="Ten projekt nie ma jeszcze żadnych zadań"
-              actionLabel="Dodaj zadanie"
+              title={t('details.noTasks')}
+              description={t('details.noTasksDescription')}
+              actionLabel={t('details.addTask')}
               onAction={handleOpenTaskDialog}
             />
           ) : (
-            <div className="space-y-2" role="list" aria-label="Lista zadań projektu">
+            <div className="space-y-2" role="list">
               {projectTasks.map((task) => (
                 <Card key={task.id} role="listitem">
                   <CardContent className="py-3">
@@ -308,32 +320,32 @@ const ProjectDetails: React.FC = () => {
 
         <TabsContent value="notes" className="mt-4">
           {isNotesLoading ? (
-            <div className="space-y-2" role="status" aria-label="Ładowanie notatek">
+            <div className="space-y-2" role="status" aria-label={t('details.loadingNotes')}>
               {[...Array(2)].map((_, i) => (
                 <Skeleton key={i} className="h-24 w-full" />
               ))}
-              <span className="sr-only">Ładowanie notatek...</span>
+              <span className="sr-only">{t('details.loadingNotes')}...</span>
             </div>
           ) : projectNotes.length === 0 ? (
             <EmptyState
-              title="Brak notatek"
-              description="Ten projekt nie ma jeszcze żadnych notatek"
-              actionLabel="Dodaj notatkę"
+              title={t('details.noNotes')}
+              description={t('details.noNotesDescription')}
+              actionLabel={t('details.addNote')}
               onAction={handleOpenNoteDialog}
             />
           ) : (
-            <div className="space-y-2" role="list" aria-label="Lista notatek projektu">
+            <div className="space-y-2" role="list">
               {projectNotes.map((note) => (
                 <Card key={note.id} role="listitem">
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-base">{note.title || 'Bez tytułu'}</CardTitle>
+                    <CardTitle className="text-base">{note.title || t('details.noTitle')}</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <p className="text-sm text-muted-foreground line-clamp-3">
                       {note.body}
                     </p>
                     <p className="text-xs text-muted-foreground mt-2">
-                      Zaktualizowano: {formatDate(note.updatedAt)}
+                      {t('details.updatedAt', { date: formatDate(note.updatedAt) })}
                     </p>
                   </CardContent>
                 </Card>
@@ -347,22 +359,22 @@ const ProjectDetails: React.FC = () => {
       <Dialog open={taskDialogOpen} onOpenChange={setTaskDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Nowe zadanie</DialogTitle>
+            <DialogTitle>{t('details.newTask')}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <Label htmlFor="task-title">Tytuł *</Label>
+              <Label htmlFor="task-title">{t('details.titleRequired')}</Label>
               <Input
                 id="task-title"
                 value={taskFormData.title}
                 onChange={(e) => setTaskFormData(f => ({ ...f, title: e.target.value }))}
-                placeholder="Nazwa zadania"
+                placeholder={t('details.titlePlaceholder')}
               />
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Priorytet</Label>
+                <Label>{tTasks('priority.label')}</Label>
                 <Select
                   value={taskFormData.priority}
                   onValueChange={(value) => setTaskFormData(f => ({ ...f, priority: value as TaskFormData['priority'] }))}
@@ -371,15 +383,15 @@ const ProjectDetails: React.FC = () => {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="low">Niski</SelectItem>
-                    <SelectItem value="medium">Średni</SelectItem>
-                    <SelectItem value="high">Wysoki</SelectItem>
+                    <SelectItem value="low">{priorityLabels.low}</SelectItem>
+                    <SelectItem value="medium">{priorityLabels.medium}</SelectItem>
+                    <SelectItem value="high">{priorityLabels.high}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               <div className="space-y-2">
-                <Label>Status</Label>
+                <Label>{tTasks('form.status')}</Label>
                 <Select
                   value={taskFormData.status}
                   onValueChange={(value) => setTaskFormData(f => ({ ...f, status: value as TaskFormData['status'] }))}
@@ -388,16 +400,16 @@ const ProjectDetails: React.FC = () => {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="todo">Do zrobienia</SelectItem>
-                    <SelectItem value="in_progress">W trakcie</SelectItem>
-                    <SelectItem value="done">Zrobione</SelectItem>
+                    <SelectItem value="todo">{statusLabels.todo}</SelectItem>
+                    <SelectItem value="in_progress">{statusLabels.in_progress}</SelectItem>
+                    <SelectItem value="done">{statusLabels.done}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="task-due-date">Termin</Label>
+              <Label htmlFor="task-due-date">{tTasks('form.dueDate')}</Label>
               <Input
                 id="task-due-date"
                 type="date"
@@ -407,23 +419,23 @@ const ProjectDetails: React.FC = () => {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="task-description">Opis</Label>
+              <Label htmlFor="task-description">{tTasks('form.description')}</Label>
               <Textarea
                 id="task-description"
                 value={taskFormData.description}
                 onChange={(e) => setTaskFormData(f => ({ ...f, description: e.target.value }))}
-                placeholder="Opcjonalny opis zadania"
+                placeholder={t('details.descriptionPlaceholder')}
                 rows={3}
               />
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setTaskDialogOpen(false)}>
-              Anuluj
+              {tCommon('buttons.cancel')}
             </Button>
-            <Button onClick={handleCreateTask} disabled={createTask.isPending} aria-label="Utwórz nowe zadanie">
+            <Button onClick={handleCreateTask} disabled={createTask.isPending}>
               {createTask.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
-              Utwórz zadanie
+              {t('details.createTask')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -431,30 +443,28 @@ const ProjectDetails: React.FC = () => {
 
       {/* Note Dialog */}
       <Dialog open={noteDialogOpen} onOpenChange={setNoteDialogOpen}>
-        <DialogContent aria-describedby="note-dialog-description">
+        <DialogContent>
           <DialogHeader>
-            <DialogTitle>Nowa notatka</DialogTitle>
+            <DialogTitle>{t('details.newNote')}</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 py-4" id="note-dialog-description">
+          <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <Label htmlFor="note-title">Tytuł</Label>
+              <Label htmlFor="note-title">{t('details.noteTitle')}</Label>
               <Input
                 id="note-title"
                 value={noteFormData.title}
                 onChange={(e) => setNoteFormData(f => ({ ...f, title: e.target.value }))}
-                placeholder="Opcjonalny tytuł notatki"
-                aria-describedby="note-title-hint"
+                placeholder={t('details.noteTitlePlaceholder')}
               />
-              <span id="note-title-hint" className="sr-only">Pole opcjonalne</span>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="note-body">Treść *</Label>
+              <Label htmlFor="note-body">{t('details.noteBody')}</Label>
               <Textarea
                 id="note-body"
                 value={noteFormData.body}
                 onChange={(e) => setNoteFormData(f => ({ ...f, body: e.target.value }))}
-                placeholder="Treść notatki"
+                placeholder={t('details.noteBodyPlaceholder')}
                 rows={6}
                 aria-required="true"
               />
@@ -462,11 +472,11 @@ const ProjectDetails: React.FC = () => {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setNoteDialogOpen(false)}>
-              Anuluj
+              {tCommon('buttons.cancel')}
             </Button>
-            <Button onClick={handleCreateNote} disabled={createNote.isPending} aria-label="Utwórz nową notatkę">
+            <Button onClick={handleCreateNote} disabled={createNote.isPending}>
               {createNote.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
-              Utwórz notatkę
+              {t('details.createNote')}
             </Button>
           </DialogFooter>
         </DialogContent>

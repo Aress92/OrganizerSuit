@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Plus, ChevronLeft, ChevronRight, PiggyBank, Trash2, Loader2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -42,6 +43,9 @@ const emptyFormData: BudgetFormData = {
 };
 
 const Budgets: React.FC = () => {
+  const { t } = useTranslation('budgets');
+  const { t: tCommon } = useTranslation('common');
+
   const now = new Date();
   const [selectedMonth, setSelectedMonth] = useState(now.getMonth() + 1);
   const [selectedYear, setSelectedYear] = useState(now.getFullYear());
@@ -81,7 +85,7 @@ const Budgets: React.FC = () => {
   const monthlyBalance = monthlyIncome - monthlyExpense;
 
   const getCategoryName = (categoryId: string | null) => {
-    if (!categoryId) return 'Ogólny';
+    if (!categoryId) return t('form.allCategories');
     return categories.find(c => c.id === categoryId)?.name || '—';
   };
 
@@ -119,8 +123,8 @@ const Budgets: React.FC = () => {
     const limitAmount = parseFloat(formData.limitAmount);
     if (isNaN(limitAmount) || limitAmount <= 0) {
       toast({
-        title: 'Błąd',
-        description: 'Limit musi być większy od 0',
+        title: tCommon('errors.generic'),
+        description: t('validation.limitRequired'),
         variant: 'destructive',
       });
       return;
@@ -135,14 +139,14 @@ const Budgets: React.FC = () => {
       };
       await createBudget.mutateAsync(dto);
       toast({
-        title: 'Dodano budżet',
+        title: t('toast.created'),
         duration: 2000,
       });
       setDialogOpen(false);
     } catch (error) {
       toast({
-        title: 'Błąd',
-        description: 'Nie udało się utworzyć budżetu',
+        title: tCommon('errors.generic'),
+        description: t('toast.createFailed'),
         variant: 'destructive',
       });
     }
@@ -158,13 +162,13 @@ const Budgets: React.FC = () => {
       try {
         await deleteBudget.mutateAsync(budgetToDelete);
         toast({
-          title: 'Usunięto budżet',
+          title: t('toast.deleted'),
           duration: 2000,
         });
       } catch (error) {
         toast({
-          title: 'Błąd',
-          description: 'Nie udało się usunąć budżetu',
+          title: tCommon('errors.generic'),
+          description: t('toast.deleteFailed'),
           variant: 'destructive',
         });
       }
@@ -184,8 +188,8 @@ const Budgets: React.FC = () => {
     return (
       <div className="space-y-6">
         <PageHeader
-          title="Budżety"
-          description="Kontroluj wydatki w ramach kategorii"
+          title={t('page.title')}
+          description={t('page.description')}
         />
         <div className="flex items-center justify-center py-12">
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -197,23 +201,23 @@ const Budgets: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Budżety"
-        description="Kontroluj wydatki w ramach kategorii"
+        title={t('page.title')}
+        description={t('page.description')}
       >
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
             <Button className="gap-2" onClick={handleNewBudget}>
               <Plus className="h-4 w-4" />
-              Dodaj budżet
+              {t('addBudget')}
             </Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Nowy budżet</DialogTitle>
+              <DialogTitle>{t('newBudget')}</DialogTitle>
             </DialogHeader>
             <div className="space-y-4 py-4">
               <div className="space-y-2">
-                <Label>Kategoria</Label>
+                <Label>{t('form.category')}</Label>
                 <Select
                   value={formData.categoryId || 'none'}
                   onValueChange={(value) =>
@@ -221,10 +225,10 @@ const Budgets: React.FC = () => {
                   }
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="Wybierz kategorię" />
+                    <SelectValue placeholder={t('form.selectCategory')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">Ogólny (wszystkie wydatki)</SelectItem>
+                    <SelectItem value="none">{t('form.allExpenses')}</SelectItem>
                     {expenseCategories.map(cat => (
                       <SelectItem key={cat.id} value={cat.id}>
                         {cat.name}
@@ -234,28 +238,28 @@ const Budgets: React.FC = () => {
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="budget-limit">Limit (PLN)</Label>
+                <Label htmlFor="budget-limit">{t('form.limitWithCurrency')}</Label>
                 <Input
                   id="budget-limit"
                   type="number"
                   step="0.01"
                   min="0"
-                  placeholder="0.00"
+                  placeholder={t('form.limitPlaceholder')}
                   value={formData.limitAmount}
                   onChange={(e) => setFormData(prev => ({ ...prev, limitAmount: e.target.value }))}
                 />
               </div>
               <div className="text-sm text-muted-foreground">
-                Budżet dla: <span className="font-medium capitalize">{currentMonthFormatted}</span>
+                {t('form.budgetFor')} <span className="font-medium capitalize">{currentMonthFormatted}</span>
               </div>
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setDialogOpen(false)}>
-                Anuluj
+                {tCommon('buttons.cancel')}
               </Button>
               <Button onClick={handleAddBudget} disabled={isSaving}>
                 {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Dodaj
+                {tCommon('buttons.add')}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -286,7 +290,7 @@ const Budgets: React.FC = () => {
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
             <Wallet className="h-4 w-4" />
-            Bilans miesiąca
+            {t('monthlyOverview.title')}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -295,7 +299,7 @@ const Budgets: React.FC = () => {
             <div className="p-4 rounded-lg bg-income/10 border border-income/20">
               <div className="flex items-center gap-2 mb-1">
                 <TrendingUp className="h-4 w-4 text-income" />
-                <span className="text-sm text-muted-foreground">Przychody</span>
+                <span className="text-sm text-muted-foreground">{t('monthlyOverview.income')}</span>
               </div>
               <p className="text-xl font-bold text-income">
                 +{formatCurrency(monthlyIncome)}
@@ -306,7 +310,7 @@ const Budgets: React.FC = () => {
             <div className="p-4 rounded-lg bg-expense/10 border border-expense/20">
               <div className="flex items-center gap-2 mb-1">
                 <TrendingDown className="h-4 w-4 text-expense" />
-                <span className="text-sm text-muted-foreground">Wydatki</span>
+                <span className="text-sm text-muted-foreground">{t('monthlyOverview.expense')}</span>
               </div>
               <p className="text-xl font-bold text-expense">
                 -{formatCurrency(monthlyExpense)}
@@ -322,7 +326,7 @@ const Budgets: React.FC = () => {
             )}>
               <div className="flex items-center gap-2 mb-1">
                 <Wallet className="h-4 w-4" />
-                <span className="text-sm text-muted-foreground">Bilans</span>
+                <span className="text-sm text-muted-foreground">{t('monthlyOverview.balance')}</span>
               </div>
               <p className={cn(
                 "text-xl font-bold",
@@ -338,7 +342,7 @@ const Budgets: React.FC = () => {
             <div className="mt-4 pt-4 border-t">
               <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground">
-                  Dostępne z budżetu ({formatCurrency(totalLimit)}):
+                  {t('monthlyOverview.available', { limit: formatCurrency(totalLimit) })}
                 </span>
                 <span className={cn(
                   "font-medium",
@@ -350,7 +354,7 @@ const Budgets: React.FC = () => {
               {monthlyIncome > 0 && (
                 <div className="flex items-center justify-between text-sm mt-1">
                   <span className="text-muted-foreground">
-                    Razem dostępne (budżet + przychody):
+                    {t('monthlyOverview.totalAvailable')}
                   </span>
                   <span className={cn(
                     "font-bold",
@@ -370,13 +374,13 @@ const Budgets: React.FC = () => {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Podsumowanie miesiąca
+              {t('summary.title')}
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-2">
               <div className="flex items-center justify-between text-sm">
-                <span>Wykorzystano</span>
+                <span>{t('summary.used')}</span>
                 <span className="font-medium">
                   {formatCurrency(totalSpent)} / {formatCurrency(totalLimit)}
                 </span>
@@ -393,8 +397,8 @@ const Budgets: React.FC = () => {
                 totalProgress > 100 ? 'text-expense' : totalProgress > 80 ? 'text-warning' : 'text-muted-foreground'
               )}>
                 {totalProgress > 100
-                  ? `Przekroczono budżet o ${formatCurrency(totalSpent - totalLimit)}`
-                  : `Pozostało ${formatCurrency(totalLimit - totalSpent)}`
+                  ? t('summary.exceeded', { amount: formatCurrency(totalSpent - totalLimit) })
+                  : t('summary.remaining', { amount: formatCurrency(totalLimit - totalSpent) })
                 }
               </p>
             </div>
@@ -406,9 +410,9 @@ const Budgets: React.FC = () => {
       {budgets.length === 0 ? (
         <EmptyState
           icon={PiggyBank}
-          title="Nie masz budżetów dla tego miesiąca"
-          description="Dodaj budżet, aby kontrolować swoje wydatki w wybranych kategoriach"
-          actionLabel="Dodaj budżet"
+          title={t('empty.noForMonth')}
+          description={t('empty.description')}
+          actionLabel={t('addBudget')}
           onAction={() => setDialogOpen(true)}
         />
       ) : (
@@ -462,12 +466,12 @@ const Budgets: React.FC = () => {
                       {formatCurrency(budget.spentAmount)}
                     </span>
                     <span className="text-muted-foreground">
-                      z {formatCurrency(budget.limitAmount)}
+                      {t('card.of')} {formatCurrency(budget.limitAmount)}
                     </span>
                   </div>
                   {isOverBudget && (
                     <p className="text-xs text-expense mt-2">
-                      Przekroczono o {formatCurrency(budget.spentAmount - budget.limitAmount)}
+                      {t('card.exceeded', { amount: formatCurrency(budget.spentAmount - budget.limitAmount) })}
                     </p>
                   )}
                 </CardContent>
@@ -480,9 +484,9 @@ const Budgets: React.FC = () => {
       <ConfirmDialog
         open={deleteDialogOpen}
         onOpenChange={setDeleteDialogOpen}
-        title="Usuń budżet"
-        description="Czy na pewno chcesz usunąć ten budżet?"
-        confirmLabel="Usuń"
+        title={t('deleteBudget')}
+        description={t('deleteConfirm')}
+        confirmLabel={tCommon('buttons.delete')}
         onConfirm={confirmDelete}
         variant="destructive"
       />

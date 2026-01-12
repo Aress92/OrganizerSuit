@@ -1,0 +1,91 @@
+{
+  "page": {
+    "title": "Tasks",
+    "description": "Manage your tasks",
+    "descriptionWithCounts": "{{count}} tasks, {{completed}} completed"
+  },
+  "addTask": "Add Task",
+  "editTask": "Edit Task",
+  "newTask": "New Task",
+  "deleteTask": "Delete Task",
+  "deleteConfirm": "Are you sure you want to delete this task? This action cannot be undone.",
+  "bulkDelete": "Delete ({{count}})",
+  "bulkDeleteTitle": "Delete {{count}} tasks",
+  "bulkDeleteConfirm": "Are you sure you want to delete {{count}} selected tasks? This action cannot be undone.",
+  "bulkDeleteButton": "Delete all",
+  "bulkDeleting": "Deleting...",
+  "status": {
+    "todo": "To Do",
+    "in_progress": "In Progress",
+    "done": "Done"
+  },
+  "priority": {
+    "label": "Priority",
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High"
+  },
+  "form": {
+    "title": "Title",
+    "titlePlaceholder": "Task name",
+    "titleRequired": "Title *",
+    "status": "Status",
+    "project": "Project",
+    "selectProject": "Select project",
+    "noProject": "No project",
+    "dueDate": "Due Date",
+    "description": "Description",
+    "descriptionPlaceholder": "Task details..."
+  },
+  "filters": {
+    "search": "Search tasks...",
+    "status": "Status",
+    "priority": "Priority",
+    "project": "Project",
+    "dueDate": "Due Date",
+    "all": "All",
+    "today": "Today",
+    "thisWeek": "This Week",
+    "overdue": "Overdue"
+  },
+  "table": {
+    "title": "Title",
+    "status": "Status",
+    "priority": "Priority",
+    "project": "Project",
+    "dueDate": "Due Date",
+    "actions": "Actions"
+  },
+  "empty": {
+    "noTasks": "No tasks. Click \"Add Task\" to create your first one.",
+    "noMatch": "No tasks matching criteria"
+  },
+  "toast": {
+    "created": "Task added",
+    "updated": "Changes saved",
+    "deleted": "Task deleted",
+    "bulkDeleted": "Deleted {{count}} tasks",
+    "completed": "Task completed",
+    "createFailed": "Failed to create task",
+    "updateFailed": "Failed to save task",
+    "deleteFailed": "Failed to delete task",
+    "markFailed": "Failed to mark task"
+  },
+  "widget": {
+    "title": "Tasks",
+    "empty": "All tasks completed!",
+    "openApp": "Open application"
+  },
+  "aria": {
+    "selectAll": "Select all",
+    "deselectAll": "Deselect all",
+    "select": "Select",
+    "deselect": "Deselect",
+    "editTask": "Edit task: {{title}}",
+    "deleteTask": "Delete task: {{title}}",
+    "markComplete": "Mark as complete: {{title}}",
+    "taskList": "Task list",
+    "taskActions": "Task actions",
+    "searchTasks": "Search tasks"
+  }
+}

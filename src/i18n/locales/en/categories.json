@@ -1,0 +1,53 @@
+{
+  "page": {
+    "title": "Categories",
+    "description": "Manage transaction categories"
+  },
+  "addCategory": "Add Category",
+  "editCategory": "Edit Category",
+  "newCategory": "New Category",
+  "deleteCategory": "Delete Category",
+  "deleteConfirm": "Are you sure you want to delete this category? All related transactions will lose their assigned category.",
+  "type": {
+    "income": "Income",
+    "expense": "Expense"
+  },
+  "form": {
+    "name": "Name",
+    "namePlaceholder": "Category name",
+    "type": "Type",
+    "icon": "Icon",
+    "color": "Color"
+  },
+  "status": {
+    "active": "Active",
+    "inactive": "Inactive"
+  },
+  "table": {
+    "name": "Name",
+    "type": "Type",
+    "status": "Status",
+    "actions": "Actions"
+  },
+  "tabs": {
+    "expense": "Expenses",
+    "income": "Income"
+  },
+  "empty": {
+    "title": "No categories",
+    "description": "Add your first category"
+  },
+  "toast": {
+    "created": "Category added",
+    "updated": "Category updated",
+    "deleted": "Category deleted",
+    "statusUpdated": "Status updated",
+    "createFailed": "Failed to create category",
+    "updateFailed": "Failed to update category",
+    "deleteFailed": "Failed to delete category",
+    "statusFailed": "Failed to update status"
+  },
+  "validation": {
+    "nameRequired": "Category name is required"
+  }
+}

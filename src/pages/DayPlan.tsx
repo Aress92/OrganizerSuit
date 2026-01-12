@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight, Plus, GripVertical, FileText, LinkIcon, Loader2, Trash2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -31,16 +32,6 @@ import { useTasks } from '@/lib/queries/tasks';
 import { DailyPlanItemDto } from '@/lib/tauri-api';
 import { toast } from '@/hooks/use-toast';
 
-const formatDateFull = (dateStr: string) => {
-  const date = new Date(dateStr);
-  return date.toLocaleDateString('pl-PL', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
-};
-
 const formatDateISO = (date: Date) => {
   return date.toISOString().split('T')[0];
 };
@@ -55,6 +46,9 @@ interface LocalPlanItem {
 }
 
 const DayPlan: React.FC = () => {
+  const { t, i18n } = useTranslation('dayPlan');
+  const { t: tCommon } = useTranslation('common');
+
   const [currentDate, setCurrentDate] = useState(new Date());
   const [items, setItems] = useState<LocalPlanItem[]>([]);
   const [filter, setFilter] = useState<'all' | 'done' | 'pending'>('all');
@@ -64,6 +58,16 @@ const DayPlan: React.FC = () => {
   const [newItemTaskId, setNewItemTaskId] = useState<string>('');
   const [hasChanges, setHasChanges] = useState(false);
   const [quickAddText, setQuickAddText] = useState('');
+
+  const formatDateFull = (dateStr: string) => {
+    const date = new Date(dateStr);
+    return date.toLocaleDateString(i18n.language === 'pl' ? 'pl-PL' : 'en-US', {
+      weekday: 'long',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    });
+  };
 
   const dateString = formatDateISO(currentDate);
   const { data: dailyPlan, isLoading } = useDailyPlan(dateString);
@@ -128,7 +132,7 @@ const DayPlan: React.FC = () => {
     setDialogOpen(false);
     setHasChanges(true);
     toast({
-      title: 'Dodano pozycję',
+      title: t('toast.itemAdded'),
       description: newItemTitle,
       duration: 2000,
     });
@@ -179,19 +183,19 @@ const DayPlan: React.FC = () => {
 
       setHasChanges(false);
       toast({
-        title: 'Zapisano plan dnia',
+        title: t('toast.planSaved'),
         duration: 2000,
       });
     } catch (error) {
       toast({
-        title: 'Błąd',
-        description: 'Nie udało się zapisać planu',
+        title: tCommon('errors.generic'),
+        description: t('toast.saveFailed'),
         variant: 'destructive',
       });
     }
   };
 
-  const filteredItems = items.filter((item, index) => {
+  const filteredItems = items.filter((item) => {
     if (filter === 'done') return item.done;
     if (filter === 'pending') return !item.done;
     return true;
@@ -200,19 +204,12 @@ const DayPlan: React.FC = () => {
   const completedCount = items.filter(i => i.done).length;
   const isSaving = saveDailyPlan.isPending;
 
-  // Get task title by id
-  const getTaskTitle = (taskId?: string) => {
-    if (!taskId) return null;
-    const task = tasks.find(t => t.id === taskId);
-    return task?.title || null;
-  };
-
   if (isLoading) {
     return (
       <div className="space-y-6">
         <PageHeader
-          title="Plan dnia"
-          description="Zaplanuj swój dzień i śledź postępy"
+          title={t('page.title')}
+          description={t('page.description')}
         />
         <div className="flex items-center justify-center py-12">
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -224,14 +221,14 @@ const DayPlan: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Plan dnia"
-        description="Zaplanuj swój dzień i śledź postępy"
+        title={t('page.title')}
+        description={t('page.description')}
       >
         <div className="flex gap-2">
           {hasChanges && (
             <Button onClick={savePlan} disabled={isSaving} variant="default">
               {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Zapisz zmiany
+              {t('saveChanges')}
             </Button>
           )}
           <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
@@ -240,7 +237,7 @@ const DayPlan: React.FC = () => {
                 <DialogTrigger asChild>
                   <Button className="gap-2" variant={hasChanges ? "outline" : "default"}>
                     <Plus className="h-4 w-4" />
-                    Dodaj pozycję
+                    {t('addItem')}
                   </Button>
                 </DialogTrigger>
               </TooltipTrigger>
@@ -248,29 +245,29 @@ const DayPlan: React.FC = () => {
             </Tooltip>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Nowa pozycja planu dnia</DialogTitle>
+                <DialogTitle>{t('newItem')}</DialogTitle>
               </DialogHeader>
               <div className="space-y-4 py-4">
                 <div className="space-y-2">
-                  <Label htmlFor="title">Tytuł</Label>
+                  <Label htmlFor="title">{t('form.title')}</Label>
                   <Input
                     id="title"
                     value={newItemTitle}
                     onChange={(e) => setNewItemTitle(e.target.value)}
-                    placeholder="Co chcesz zrobić?"
+                    placeholder={t('form.titlePlaceholder')}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="task">Powiązane zadanie (opcjonalnie)</Label>
+                  <Label htmlFor="task">{t('form.linkTask')}</Label>
                   <Select
                     value={newItemTaskId || 'none'}
                     onValueChange={(value) => setNewItemTaskId(value === 'none' ? '' : value)}
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="Wybierz zadanie" />
+                      <SelectValue placeholder={t('form.selectTask')} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="none">Brak powiązania</SelectItem>
+                      <SelectItem value="none">{t('form.noTask')}</SelectItem>
                       {tasks.map(task => (
                         <SelectItem key={task.id} value={task.id}>
                           {task.title}
@@ -282,9 +279,9 @@ const DayPlan: React.FC = () => {
               </div>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setDialogOpen(false)}>
-                  Anuluj
+                  {tCommon('buttons.cancel')}
                 </Button>
-                <Button onClick={addItem}>Dodaj</Button>
+                <Button onClick={addItem}>{tCommon('buttons.add')}</Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
@@ -303,7 +300,7 @@ const DayPlan: React.FC = () => {
                 {formatDateFull(dateString)}
               </p>
               <p className="text-sm text-muted-foreground">
-                {completedCount} z {items.length} ukończonych
+                {t('progress', { completed: completedCount, total: items.length })}
               </p>
             </div>
             <Button variant="ghost" size="icon" onClick={goToNextDay}>
@@ -316,9 +313,9 @@ const DayPlan: React.FC = () => {
       {/* Filters */}
       <Tabs value={filter} onValueChange={(v) => setFilter(v as typeof filter)}>
         <TabsList>
-          <TabsTrigger value="all">Wszystkie ({items.length})</TabsTrigger>
-          <TabsTrigger value="pending">Do zrobienia ({items.length - completedCount})</TabsTrigger>
-          <TabsTrigger value="done">Zrobione ({completedCount})</TabsTrigger>
+          <TabsTrigger value="all">{t('filters.all')} ({items.length})</TabsTrigger>
+          <TabsTrigger value="pending">{t('filters.pending')} ({items.length - completedCount})</TabsTrigger>
+          <TabsTrigger value="done">{t('filters.done')} ({completedCount})</TabsTrigger>
         </TabsList>
       </Tabs>
 
@@ -327,7 +324,7 @@ const DayPlan: React.FC = () => {
         <CardContent className="p-4">
           <div className="flex gap-2">
             <Input
-              placeholder="Wpisz i naciśnij Enter aby dodać..."
+              placeholder={t('quickAdd.placeholder')}
               value={quickAddText}
               onChange={(e) => setQuickAddText(e.target.value)}
               onKeyDown={handleQuickAddKeyDown}
@@ -349,14 +346,14 @@ const DayPlan: React.FC = () => {
         <CardContent className="p-4">
           {items.length === 0 ? (
             <EmptyState
-              title="Brak pozycji"
-              description="Wpisz w pole powyżej lub kliknij 'Dodaj pozycję'"
-              actionLabel="Dodaj pozycję"
+              title={t('empty.title')}
+              description={t('empty.description')}
+              actionLabel={t('addItem')}
               onAction={() => setDialogOpen(true)}
             />
           ) : filteredItems.length === 0 ? (
             <p className="text-center text-muted-foreground py-8">
-              Brak pozycji spełniających filtr
+              {t('empty.noMatch')}
             </p>
           ) : (
             <div className="space-y-2">
@@ -383,7 +380,7 @@ const DayPlan: React.FC = () => {
                     {item.taskId && (
                       <Badge variant="outline" className="gap-1">
                         <LinkIcon className="h-3 w-3" />
-                        Zadanie
+                        {t('item.linkedTask')}
                       </Badge>
                     )}
                     {item.notes && (
@@ -408,11 +405,11 @@ const DayPlan: React.FC = () => {
       {/* Daily Summary */}
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-lg">Podsumowanie dnia</CardTitle>
+          <CardTitle className="text-lg">{t('summary.title')}</CardTitle>
         </CardHeader>
         <CardContent>
           <Textarea
-            placeholder="Jak minął Twój dzień? Co udało się osiągnąć?"
+            placeholder={t('summary.placeholder')}
             value={summary}
             onChange={(e) => {
               setSummary(e.target.value);
@@ -429,7 +426,7 @@ const DayPlan: React.FC = () => {
               disabled={isSaving}
             >
               {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Zapisz podsumowanie
+              {t('summary.save')}
             </Button>
           )}
         </CardContent>

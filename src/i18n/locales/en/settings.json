@@ -1,0 +1,59 @@
+{
+  "page": {
+    "title": "Settings",
+    "description": "Customize the application to your needs"
+  },
+  "general": {
+    "title": "General Settings",
+    "description": "Basic application preferences",
+    "theme": "Theme",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "language": "Language",
+    "currency": "Currency",
+    "dateFormat": "Date Format",
+    "firstDayOfWeek": "First Day of Week"
+  },
+  "languages": {
+    "pl": "Polski",
+    "en": "English"
+  },
+  "currencies": {
+    "PLN": "PLN - Polish Zloty",
+    "EUR": "EUR - Euro",
+    "USD": "USD - US Dollar",
+    "GBP": "GBP - British Pound"
+  },
+  "weekDays": {
+    "monday": "Monday",
+    "sunday": "Sunday"
+  },
+  "data": {
+    "title": "Data",
+    "description": "Data storage information",
+    "dbPath": "Database Path",
+    "dbSize": "Size",
+    "lastBackup": "Last Backup",
+    "noBackup": "None",
+    "appVersion": "App Version",
+    "autoBackup": "Automatic Backups",
+    "autoBackupDescription": "Create backup every 24 hours",
+    "clearDatabase": "Clear Database",
+    "clearDatabaseDescription": "Delete all data (tasks, projects, transactions, categories)",
+    "clearButton": "Clear"
+  },
+  "clearDialog": {
+    "title": "Clear Database",
+    "description": "Are you sure you want to delete all data? This operation is irreversible. We recommend creating a backup before proceeding.",
+    "confirm": "Clear Everything"
+  },
+  "toast": {
+    "saved": "Settings saved",
+    "saveFailed": "Failed to save settings",
+    "loadFailed": "Failed to load settings",
+    "dbCleared": "Database cleared",
+    "dbClearedDescription": "All data has been deleted",
+    "clearFailed": "Failed to clear database"
+  },
+  "saveButton": "Save Settings"
+}

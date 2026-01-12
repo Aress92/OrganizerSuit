@@ -1,0 +1,76 @@
+{
+  "page": {
+    "title": "Import / Export",
+    "description": "Zarządzaj danymi i kopiami zapasowymi"
+  },
+  "export": {
+    "title": "Eksport CSV",
+    "cardDescription": "Eksportuj transakcje do pliku CSV",
+    "description": "Wyeksportuj wszystkie transakcje do formatu CSV, który możesz otworzyć w programie Excel lub Google Sheets.",
+    "button": "Pobierz CSV",
+    "transactions": "Transakcje",
+    "categories": "Kategorie",
+    "dateRange": "Zakres dat",
+    "allTime": "Cały okres",
+    "dialogTitle": "Zapisz plik CSV",
+    "success": "Eksport zakończony",
+    "successDescription": "Plik został zapisany: {{path}}",
+    "failed": "Błąd eksportu",
+    "exporting": "Eksportowanie..."
+  },
+  "import": {
+    "title": "Import z HomeFinance",
+    "cardDescription": "Zaimportuj dane z aplikacji HomeFinance (.db)",
+    "description": "Wybierz plik bazy danych HomeFinance, aby zaimportować kategorie i transakcje.",
+    "dialogTitle": "Wybierz plik bazy danych HomeFinance",
+    "button": "Wybierz plik i importuj",
+    "importing": "Importowanie...",
+    "success": "Import zakończony pomyślnie",
+    "successDescription": "Zaimportowano {{categories}} kategorii i {{transactions}} transakcji",
+    "successWithWarnings": "Import zakończony z błędami",
+    "failed": "Błąd importu",
+    "results": {
+      "title": "Import zakończony",
+      "titleError": "Błędy importu",
+      "imported": "Zaimportowano",
+      "skipped": "Pominięto",
+      "errors": "Błędy"
+    },
+    "csv": {
+      "title": "Import z CSV",
+      "description": "Importuj transakcje z pliku CSV",
+      "button": "Wybierz plik"
+    }
+  },
+  "backup": {
+    "title": "Backup",
+    "cardDescription": "Utwórz kopię zapasową wszystkich danych",
+    "create": "Utwórz backup",
+    "dialogTitle": "Zapisz kopię zapasową",
+    "lastBackup": "Ostatni backup",
+    "noBackup": "Brak",
+    "createSuccess": "Backup utworzony",
+    "successDescription": "Kopia zapasowa została zapisana ({{size}})",
+    "createFailed": "Błąd backupu",
+    "creating": "Tworzenie backupu..."
+  },
+  "restore": {
+    "title": "Przywracanie",
+    "cardDescription": "Przywróć dane z kopii zapasowej",
+    "warning": "Uwaga!",
+    "warningDescription": "Przywrócenie danych z kopii zapasowej nadpisze wszystkie obecne dane. Ta operacja jest nieodwracalna.",
+    "button": "Wybierz plik i przywróć",
+    "restoring": "Przywracanie...",
+    "dialogTitle": "Wybierz plik kopii zapasowej",
+    "confirmTitle": "Potwierdź przywrócenie danych",
+    "confirmDescription": "Czy na pewno chcesz przywrócić dane z kopii zapasowej? Ta operacja nadpisze wszystkie obecne dane i jest nieodwracalna.",
+    "confirmButton": "Przywróć dane",
+    "success": "Przywracanie zakończone",
+    "successDescription": "Dane zostały przywrócone z kopii zapasowej. Aplikacja zostanie odświeżona.",
+    "failed": "Błąd przywracania"
+  },
+  "info": {
+    "title": "O przechowywaniu danych",
+    "description": "Wszystkie dane są przechowywane lokalnie na Twoim komputerze. Zalecamy regularne tworzenie kopii zapasowych, aby uniknąć utraty danych. Możesz też synchronizować folder backupów z usługą chmurową (np. Dropbox, Google Drive)."
+  }
+}

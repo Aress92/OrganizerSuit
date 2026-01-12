@@ -1,0 +1,80 @@
+{
+  "page": {
+    "title": "Transakcje",
+    "description": "Zarządzaj swoimi przychodami i wydatkami"
+  },
+  "addTransaction": "Dodaj transakcję",
+  "editTransaction": "Edytuj transakcję",
+  "newTransaction": "Nowa transakcja",
+  "deleteTransaction": "Usuń transakcję",
+  "deleteConfirm": "Czy na pewno chcesz usunąć tę transakcję? Tej operacji nie można cofnąć.",
+  "bulkDelete": "Usuń ({{count}})",
+  "bulkDeleteTitle": "Usuń {{count}} transakcji",
+  "bulkDeleteConfirm": "Czy na pewno chcesz usunąć {{count}} zaznaczonych transakcji? Tej operacji nie można cofnąć.",
+  "bulkDeleteAll": "Usuń wszystkie",
+  "bulkDeleting": "Usuwanie...",
+  "type": {
+    "label": "Typ",
+    "income": "Przychód",
+    "expense": "Wydatek"
+  },
+  "form": {
+    "amount": "Kwota",
+    "amountWithCurrency": "Kwota (PLN)",
+    "amountPlaceholder": "0.00",
+    "category": "Kategoria",
+    "selectCategory": "Wybierz kategorię",
+    "noCategory": "Bez kategorii",
+    "date": "Data",
+    "description": "Opis",
+    "descriptionPlaceholder": "Opis transakcji"
+  },
+  "filters": {
+    "search": "Szukaj w opisie...",
+    "type": "Typ",
+    "category": "Kategoria",
+    "dateRange": "Zakres dat",
+    "allTypes": "Wszystkie",
+    "allCategories": "Wszystkie kategorie"
+  },
+  "table": {
+    "date": "Data",
+    "type": "Typ",
+    "description": "Opis",
+    "category": "Kategoria",
+    "amount": "Kwota",
+    "actions": "Akcje"
+  },
+  "empty": {
+    "title": "Brak transakcji",
+    "description": "Kliknij \"Dodaj transakcję\" aby utworzyć pierwszą.",
+    "noMatchFilter": "Brak transakcji spełniających kryteria"
+  },
+  "toast": {
+    "created": "Dodano transakcję",
+    "updated": "Zapisano zmiany",
+    "deleted": "Usunięto transakcję",
+    "bulkDeleted": "Usunięto {{count}} transakcji",
+    "bulkDeleteFailed": "Nie udało się usunąć niektórych transakcji",
+    "createFailed": "Nie udało się utworzyć transakcji",
+    "updateFailed": "Nie udało się zaktualizować transakcji",
+    "deleteFailed": "Nie udało się usunąć transakcji"
+  },
+  "summary": {
+    "filterTitle": "Podsumowanie filtra",
+    "income": "Przychody",
+    "expense": "Wydatki",
+    "balance": "Bilans",
+    "displayed": "Wyświetlonych: {{filtered}} z {{total}} transakcji"
+  },
+  "validation": {
+    "error": "Błąd walidacji",
+    "checkForm": "Sprawdź formularz"
+  },
+  "aria": {
+    "selectAll": "Zaznacz wszystkie",
+    "deselectAll": "Odznacz wszystkie",
+    "select": "Zaznacz",
+    "deselect": "Odznacz"
+  }
+}

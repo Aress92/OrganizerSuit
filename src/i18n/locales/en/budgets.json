@@ -1,0 +1,65 @@
+{
+  "page": {
+    "title": "Budgets",
+    "description": "Control spending by category"
+  },
+  "addBudget": "Add Budget",
+  "editBudget": "Edit Budget",
+  "newBudget": "New Budget",
+  "deleteBudget": "Delete Budget",
+  "deleteConfirm": "Are you sure you want to delete this budget?",
+  "form": {
+    "category": "Category",
+    "selectCategory": "Select category",
+    "allCategories": "General",
+    "allExpenses": "General (all expenses)",
+    "limit": "Limit",
+    "limitWithCurrency": "Limit (PLN)",
+    "limitPlaceholder": "0.00",
+    "budgetFor": "Budget for:",
+    "period": "Period",
+    "periodMonthly": "Monthly",
+    "periodYearly": "Yearly"
+  },
+  "monthlyOverview": {
+    "title": "Monthly Balance",
+    "income": "Income",
+    "expense": "Expenses",
+    "balance": "Balance",
+    "available": "Available from budget ({{limit}}):",
+    "totalAvailable": "Total available (budget + income):"
+  },
+  "summary": {
+    "title": "Monthly Summary",
+    "used": "Used",
+    "exceeded": "Budget exceeded by {{amount}}",
+    "remaining": "{{amount}} remaining"
+  },
+  "card": {
+    "spent": "Spent",
+    "of": "of",
+    "remaining": "Remaining",
+    "exceeded": "Exceeded by {{amount}}"
+  },
+  "status": {
+    "onTrack": "On Track",
+    "warning": "Warning",
+    "exceeded": "Exceeded"
+  },
+  "empty": {
+    "title": "No budgets",
+    "noForMonth": "No budgets for this month",
+    "description": "Add a budget to control your spending in selected categories"
+  },
+  "toast": {
+    "created": "Budget added",
+    "updated": "Budget updated",
+    "deleted": "Budget deleted",
+    "createFailed": "Failed to create budget",
+    "updateFailed": "Failed to update budget",
+    "deleteFailed": "Failed to delete budget"
+  },
+  "validation": {
+    "limitRequired": "Limit must be greater than 0"
+  }
+}

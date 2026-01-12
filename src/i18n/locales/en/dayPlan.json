@@ -1,0 +1,48 @@
+{
+  "page": {
+    "title": "Day Plan",
+    "description": "Plan your day and track progress"
+  },
+  "today": "Today",
+  "addItem": "Add Item",
+  "newItem": "New day plan item",
+  "saveChanges": "Save Changes",
+  "form": {
+    "title": "Title",
+    "titlePlaceholder": "What do you want to do?",
+    "linkTask": "Link to task (optional)",
+    "selectTask": "Select task",
+    "noTask": "No link"
+  },
+  "item": {
+    "linkedTask": "Task"
+  },
+  "quickAdd": {
+    "placeholder": "Type and press Enter to add..."
+  },
+  "filters": {
+    "all": "All",
+    "pending": "To Do",
+    "done": "Done"
+  },
+  "progress": "{{completed}} of {{total}} completed",
+  "empty": {
+    "title": "No items",
+    "description": "Type in the field above or click 'Add Item'",
+    "noMatch": "No items matching filter"
+  },
+  "summary": {
+    "title": "Daily Summary",
+    "placeholder": "How was your day? What did you accomplish?",
+    "save": "Save Summary"
+  },
+  "toast": {
+    "itemAdded": "Item added",
+    "planSaved": "Day plan saved",
+    "saveFailed": "Failed to save plan"
+  },
+  "navigation": {
+    "previousDay": "Previous day",
+    "nextDay": "Next day"
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "page": {
+    "title": "Projekty",
+    "description": "Organizuj zadania w projekty",
+    "descriptionWithCount": "{{count}} projektów"
+  },
+  "validation": {
+    "nameRequired": "Nazwa projektu jest wymagana"
+  },
+  "newProject": "Nowy projekt",
+  "editProject": "Edytuj projekt",
+  "deleteProject": "Usuń projekt",
+  "deleteConfirm": "Czy na pewno chcesz usunąć ten projekt? Wszystkie powiązane zadania stracą przypisanie do projektu.",
+  "form": {
+    "name": "Nazwa",
+    "namePlaceholder": "Nazwa projektu",
+    "description": "Opis",
+    "descriptionPlaceholder": "Krótki opis projektu...",
+    "color": "Kolor"
+  },
+  "card": {
+    "noDescription": "Brak opisu",
+    "tasks": "zadań"
+  },
+  "empty": {
+    "title": "Brak projektów",
+    "description": "Utwórz pierwszy projekt, aby lepiej zorganizować swoje zadania"
+  },
+  "toast": {
+    "created": "Dodano projekt",
+    "createdDescription": "Nowy projekt został utworzony",
+    "updated": "Zaktualizowano projekt",
+    "deleted": "Usunięto projekt",
+    "createFailed": "Nie udało się utworzyć projektu",
+    "updateFailed": "Nie udało się zaktualizować projektu",
+    "deleteFailed": "Nie udało się usunąć projektu"
+  },
+  "details": {
+    "back": "Powrót do projektów",
+    "tasks": "Zadania",
+    "notes": "Notatki",
+    "addTask": "Dodaj zadanie",
+    "newTask": "Nowe zadanie",
+    "newNote": "Nowa notatka",
+    "noTasks": "Brak zadań",
+    "noTasksDescription": "Ten projekt nie ma jeszcze żadnych zadań",
+    "noNotes": "Brak notatek",
+    "noNotesDescription": "Ten projekt nie ma jeszcze żadnych notatek",
+    "taskCreated": "Zadanie utworzone",
+    "taskCreatedDescription": "Nowe zadanie zostało dodane do projektu",
+    "noteCreated": "Notatka utworzona",
+    "noteCreatedDescription": "Nowa notatka została dodana do projektu",
+    "progress": "Postęp: {{completed}} / {{total}} zadań",
+    "loading": "Ładowanie szczegółów projektu",
+    "loadingTasks": "Ładowanie zadań",
+    "loadingNotes": "Ładowanie notatek",
+    "notFound": "Nie znaleziono projektu",
+    "notFoundDescription": "Projekt o podanym ID nie istnieje",
+    "noTitle": "Bez tytułu",
+    "updatedAt": "Zaktualizowano: {{date}}",
+    "titleRequired": "Tytuł *",
+    "titlePlaceholder": "Nazwa zadania",
+    "descriptionPlaceholder": "Opcjonalny opis zadania",
+    "noteTitle": "Tytuł",
+    "noteTitlePlaceholder": "Opcjonalny tytuł notatki",
+    "noteBody": "Treść *",
+    "noteBodyPlaceholder": "Treść notatki",
+    "createTask": "Utwórz zadanie",
+    "createNote": "Utwórz notatkę",
+    "addNote": "Dodaj notatkę"
+  },
+  "validation": {
+    "taskTitleRequired": "Tytuł zadania jest wymagany",
+    "noteBodyRequired": "Treść notatki jest wymagana"
+  }
+}

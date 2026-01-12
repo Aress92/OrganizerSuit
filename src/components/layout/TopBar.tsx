@@ -1,4 +1,5 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Window } from '@tauri-apps/api/window';
 import { Search, Plus, Moon, Sun, HelpCircle, Wifi, WifiOff, ListTodo } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -23,21 +24,22 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useTheme } from '@/contexts/ThemeContext';
 import { useNavigate } from 'react-router-dom';
 
-const shortcuts = [
-  { key: 'Ctrl + K', action: 'Globalne wyszukiwanie' },
-  { key: 'Ctrl + N', action: 'Nowe zadanie' },
-  { key: 'Ctrl + Shift + N', action: 'Nowa transakcja' },
-  { key: 'Ctrl + P', action: 'Nowa pozycja planu dnia' },
-  { key: 'Ctrl + D', action: 'Przejdź do Dashboard' },
-  { key: 'Ctrl + T', action: 'Przejdź do Zadań' },
-  { key: 'Ctrl + F', action: 'Przejdź do Finansów' },
-  { key: 'Escape', action: 'Zamknij dialog' },
-];
-
 export const TopBar: React.FC = () => {
+  const { t } = useTranslation('common');
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const [searchOpen, setSearchOpen] = useState(false);
+
+  const shortcuts = useMemo(() => [
+    { key: 'Ctrl + K', action: t('shortcuts.globalSearch') },
+    { key: 'Ctrl + N', action: t('shortcuts.newTask') },
+    { key: 'Ctrl + Shift + N', action: t('shortcuts.newTransaction') },
+    { key: 'Ctrl + P', action: t('shortcuts.newDayPlanItem') },
+    { key: 'Ctrl + D', action: t('shortcuts.goToDashboard') },
+    { key: 'Ctrl + T', action: t('shortcuts.goToTasks') },
+    { key: 'Ctrl + F', action: t('shortcuts.goToFinance') },
+    { key: 'Escape', action: t('shortcuts.closeDialog') },
+  ], [t]);
 
   const handleToggleWidget = useCallback(async () => {
     try {
@@ -81,7 +83,7 @@ export const TopBar: React.FC = () => {
       <div className="relative flex-1 max-w-md">
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
-          placeholder="Szukaj zadań, transakcji... (Ctrl+K)"
+          placeholder={t('topBar.searchPlaceholder')}
           className="pl-9 bg-background"
           onFocus={() => setSearchOpen(true)}
           onBlur={() => setSearchOpen(false)}
@@ -96,28 +98,28 @@ export const TopBar: React.FC = () => {
               <DropdownMenuTrigger asChild>
                 <Button variant="default" size="sm" className="gap-1">
                   <Plus className="h-4 w-4" />
-                  <span className="hidden sm:inline">Dodaj</span>
+                  <span className="hidden sm:inline">{t('buttons.add')}</span>
                 </Button>
               </DropdownMenuTrigger>
             </TooltipTrigger>
-            <TooltipContent>Szybkie dodawanie (Ctrl+N)</TooltipContent>
+            <TooltipContent>{t('topBar.quickAdd')}</TooltipContent>
           </Tooltip>
           <DropdownMenuContent align="end" className="w-48">
             <DropdownMenuItem onClick={() => handleQuickAdd('task')}>
-              Zadanie
+              {t('topBar.task')}
               <span className="ml-auto text-xs text-muted-foreground">Ctrl+N</span>
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => handleQuickAdd('dayplan')}>
-              Pozycja planu dnia
+              {t('topBar.dayPlanItem')}
               <span className="ml-auto text-xs text-muted-foreground">Ctrl+P</span>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => handleQuickAdd('transaction')}>
-              Transakcja
+              {t('topBar.transaction')}
               <span className="ml-auto text-xs text-muted-foreground">Ctrl+Shift+N</span>
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => handleQuickAdd('note')}>
-              Notatka
+              {t('topBar.note')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -125,7 +127,7 @@ export const TopBar: React.FC = () => {
         {/* Offline Status */}
         <div className="hidden md:flex items-center gap-2 px-3 py-1 rounded-md bg-muted/30">
           <Wifi className="h-3.5 w-3.5 text-success" />
-          <span className="text-xs text-muted-foreground">Local</span>
+          <span className="text-xs text-muted-foreground">{t('topBar.local')}</span>
           <Badge variant="outline" className="text-xs h-5">
             Backup: 2024-12-18
           </Badge>
@@ -138,7 +140,7 @@ export const TopBar: React.FC = () => {
               <ListTodo className="h-4 w-4" />
             </Button>
           </TooltipTrigger>
-          <TooltipContent>Pokaż/Ukryj widget zadań</TooltipContent>
+          <TooltipContent>{t('topBar.toggleWidget')}</TooltipContent>
         </Tooltip>
 
         {/* Theme Toggle */}
@@ -153,7 +155,7 @@ export const TopBar: React.FC = () => {
             </Button>
           </TooltipTrigger>
           <TooltipContent>
-            Przełącz motyw ({theme === 'dark' ? 'jasny' : 'ciemny'})
+            {t('topBar.toggleTheme', { theme: theme === 'dark' ? t('topBar.themeLight') : t('topBar.themeDark') })}
           </TooltipContent>
         </Tooltip>
 
@@ -167,11 +169,11 @@ export const TopBar: React.FC = () => {
                 </Button>
               </DialogTrigger>
             </TooltipTrigger>
-            <TooltipContent>Pomoc i skróty</TooltipContent>
+            <TooltipContent>{t('topBar.helpAndShortcuts')}</TooltipContent>
           </Tooltip>
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
-              <DialogTitle>Skróty klawiaturowe</DialogTitle>
+              <DialogTitle>{t('topBar.keyboardShortcuts')}</DialogTitle>
             </DialogHeader>
             <div className="space-y-3 mt-4">
               {shortcuts.map((shortcut) => (

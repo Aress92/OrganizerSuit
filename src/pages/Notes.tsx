@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Plus, FileText, Calendar, FolderOpen, Tag, Trash2, Loader2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -29,21 +30,10 @@ import { Note, CreateNoteDto, UpdateNoteDto } from '@/lib/tauri-api';
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 
-const contextLabels = {
-  day: 'Dzień',
-  project: 'Projekt',
-  general: 'Ogólne',
-};
-
 const contextIcons = {
   day: Calendar,
   project: FolderOpen,
   general: Tag,
-};
-
-const formatDate = (dateStr: string | null) => {
-  if (!dateStr) return '—';
-  return new Date(dateStr).toLocaleDateString('pl-PL');
 };
 
 interface NoteFormData {
@@ -59,12 +49,26 @@ const emptyFormData: NoteFormData = {
 };
 
 const Notes: React.FC = () => {
+  const { t } = useTranslation('notes');
+  const { t: tCommon } = useTranslation('common');
+
   const [selectedNote, setSelectedNote] = useState<Note | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [editedContent, setEditedContent] = useState('');
   const [formData, setFormData] = useState<NoteFormData>(emptyFormData);
   const [hasChanges, setHasChanges] = useState(false);
+
+  const contextLabels = {
+    day: t('context.day'),
+    project: t('context.project'),
+    general: t('context.general'),
+  };
+
+  const formatDate = (dateStr: string | null) => {
+    if (!dateStr) return '—';
+    return new Date(dateStr).toLocaleDateString();
+  };
 
   const { data: notes = [], isLoading } = useNotes();
   const createNote = useCreateNote();
@@ -93,8 +97,8 @@ const Notes: React.FC = () => {
   const handleAddNote = async () => {
     if (!formData.body.trim()) {
       toast({
-        title: 'Błąd',
-        description: 'Treść notatki jest wymagana',
+        title: tCommon('errors.generic'),
+        description: t('validation.contentRequired'),
         variant: 'destructive',
       });
       return;
@@ -108,7 +112,7 @@ const Notes: React.FC = () => {
       };
       const newNote = await createNote.mutateAsync(dto);
       toast({
-        title: 'Dodano notatkę',
+        title: t('toast.created'),
         duration: 2000,
       });
       setDialogOpen(false);
@@ -116,8 +120,8 @@ const Notes: React.FC = () => {
       setEditedContent(newNote.body);
     } catch (error) {
       toast({
-        title: 'Błąd',
-        description: 'Nie udało się utworzyć notatki',
+        title: tCommon('errors.generic'),
+        description: t('toast.createFailed'),
         variant: 'destructive',
       });
     }
@@ -133,13 +137,13 @@ const Notes: React.FC = () => {
       await updateNote.mutateAsync({ id: selectedNote.id, dto });
       setHasChanges(false);
       toast({
-        title: 'Zapisano zmiany',
+        title: t('toast.updated'),
         duration: 2000,
       });
     } catch (error) {
       toast({
-        title: 'Błąd',
-        description: 'Nie udało się zapisać notatki',
+        title: tCommon('errors.generic'),
+        description: t('toast.updateFailed'),
         variant: 'destructive',
       });
     }
@@ -157,15 +161,15 @@ const Notes: React.FC = () => {
     try {
       await deleteNote.mutateAsync(selectedNote.id);
       toast({
-        title: 'Usunięto notatkę',
+        title: t('toast.deleted'),
         duration: 2000,
       });
       setSelectedNote(null);
       setEditedContent('');
     } catch (error) {
       toast({
-        title: 'Błąd',
-        description: 'Nie udało się usunąć notatki',
+        title: tCommon('errors.generic'),
+        description: t('toast.deleteFailed'),
         variant: 'destructive',
       });
     }
@@ -178,8 +182,8 @@ const Notes: React.FC = () => {
     return (
       <div className="space-y-6">
         <PageHeader
-          title="Notatki"
-          description="Twoje notatki"
+          title={t('page.title')}
+          description={t('page.description')}
         />
         <div className="flex items-center justify-center py-12">
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -191,32 +195,32 @@ const Notes: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Notatki"
-        description={`${notes.length} notatek`}
+        title={t('page.title')}
+        description={t('page.count', { count: notes.length })}
       >
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
             <Button className="gap-2" onClick={handleNewNote}>
               <Plus className="h-4 w-4" />
-              Nowa notatka
+              {t('newNote')}
             </Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Nowa notatka</DialogTitle>
+              <DialogTitle>{t('newNote')}</DialogTitle>
             </DialogHeader>
             <div className="space-y-4 py-4">
               <div className="space-y-2">
-                <Label htmlFor="note-title">Tytuł (opcjonalnie)</Label>
+                <Label htmlFor="note-title">{t('form.title')}</Label>
                 <Input
                   id="note-title"
-                  placeholder="Tytuł notatki"
+                  placeholder={t('form.titlePlaceholder')}
                   value={formData.title}
                   onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
                 />
               </div>
               <div className="space-y-2">
-                <Label>Kontekst</Label>
+                <Label>{t('context.label')}</Label>
                 <Select
                   value={formData.scopeType}
                   onValueChange={(value: 'day' | 'project' | 'general') =>
@@ -227,17 +231,17 @@ const Notes: React.FC = () => {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="day">Dzień</SelectItem>
-                    <SelectItem value="project">Projekt</SelectItem>
-                    <SelectItem value="general">Ogólne</SelectItem>
+                    <SelectItem value="day">{t('context.day')}</SelectItem>
+                    <SelectItem value="project">{t('context.project')}</SelectItem>
+                    <SelectItem value="general">{t('context.general')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="note-content">Treść</Label>
+                <Label htmlFor="note-content">{t('form.content')}</Label>
                 <Textarea
                   id="note-content"
-                  placeholder="Treść notatki..."
+                  placeholder={t('form.contentPlaceholder')}
                   rows={5}
                   value={formData.body}
                   onChange={(e) => setFormData(prev => ({ ...prev, body: e.target.value }))}
@@ -246,11 +250,11 @@ const Notes: React.FC = () => {
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setDialogOpen(false)}>
-                Anuluj
+                {tCommon('buttons.cancel')}
               </Button>
               <Button onClick={handleAddNote} disabled={isSaving}>
                 {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Utwórz
+                {tCommon('buttons.create')}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -260,9 +264,9 @@ const Notes: React.FC = () => {
       {notes.length === 0 ? (
         <EmptyState
           icon={FileText}
-          title="Brak notatek"
-          description="Utwórz pierwszą notatkę, aby zapisać swoje przemyślenia"
-          actionLabel="Nowa notatka"
+          title={t('empty.title')}
+          description={t('empty.description')}
+          actionLabel={t('newNote')}
           onAction={() => setDialogOpen(true)}
         />
       ) : (
@@ -285,7 +289,7 @@ const Notes: React.FC = () => {
                   <CardContent className="p-3">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0 flex-1">
-                        <h3 className="font-medium truncate">{note.title || 'Bez tytułu'}</h3>
+                        <h3 className="font-medium truncate">{note.title || t('card.noTitle')}</h3>
                         <p className="text-sm text-muted-foreground line-clamp-2 mt-1">
                           {note.body}
                         </p>
@@ -310,7 +314,7 @@ const Notes: React.FC = () => {
               <Card className="h-full flex flex-col">
                 <CardHeader className="border-b">
                   <div className="flex items-center justify-between">
-                    <CardTitle>{selectedNote.title || 'Bez tytułu'}</CardTitle>
+                    <CardTitle>{selectedNote.title || t('card.noTitle')}</CardTitle>
                     <div className="flex items-center gap-2">
                       <Badge variant="outline" className="gap-1">
                         {React.createElement(contextIcons[selectedNote.scopeType], { className: 'h-3 w-3' })}
@@ -327,7 +331,7 @@ const Notes: React.FC = () => {
                     </div>
                   </div>
                   <p className="text-sm text-muted-foreground">
-                    Ostatnia edycja: {formatDate(selectedNote.updatedAt)}
+                    {t('card.lastEdited')} {formatDate(selectedNote.updatedAt)}
                   </p>
                 </CardHeader>
                 <CardContent className="flex-1 p-4">
@@ -338,7 +342,7 @@ const Notes: React.FC = () => {
                       setHasChanges(true);
                     }}
                     className="h-full min-h-[300px] resize-none"
-                    placeholder="Treść notatki..."
+                    placeholder={t('form.contentPlaceholder')}
                   />
                 </CardContent>
                 <div className="p-4 border-t flex justify-end gap-2">
@@ -350,11 +354,11 @@ const Notes: React.FC = () => {
                     }}
                     disabled={!hasChanges}
                   >
-                    Cofnij zmiany
+                    {t('editor.undoChanges')}
                   </Button>
                   <Button onClick={handleSave} disabled={!hasChanges || isSaving}>
                     {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    Zapisz
+                    {tCommon('buttons.save')}
                   </Button>
                 </div>
               </Card>
@@ -362,8 +366,8 @@ const Notes: React.FC = () => {
               <Card className="h-full flex items-center justify-center">
                 <EmptyState
                   icon={FileText}
-                  title="Wybierz notatkę"
-                  description="Kliknij na notatkę z listy, aby ją edytować"
+                  title={t('editor.selectNote')}
+                  description={t('editor.selectNoteDescription')}
                 />
               </Card>
             )}
@@ -374,9 +378,9 @@ const Notes: React.FC = () => {
       <ConfirmDialog
         open={deleteDialogOpen}
         onOpenChange={setDeleteDialogOpen}
-        title="Usuń notatkę"
-        description="Czy na pewno chcesz usunąć tę notatkę? Tej operacji nie można cofnąć."
-        confirmLabel="Usuń"
+        title={t('deleteNote')}
+        description={t('deleteConfirm')}
+        confirmLabel={tCommon('buttons.delete')}
         onConfirm={confirmDelete}
         variant="destructive"
       />
